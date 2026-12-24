@@ -1,22 +1,30 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
-/// The AppLaunch mark followed by its name.
+/// The AppLaunch mark and name. Leads to the landing page.
 class Brand extends StatelessWidget {
   const Brand({super.key});
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 10,
-    children: [
-      CustomPaint(
-        size: const Size.square(32),
-        painter: BrandMarkPainter(context.tokens),
-      ),
-      Text('AppLaunch', style: context.text.titleLarge),
-    ],
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () => context.go('/'),
+    style: context.tokens.plainLink(
+      context.text.titleLarge!,
+      context.tokens.ink,
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 10,
+      children: [
+        CustomPaint(
+          size: const Size.square(32),
+          painter: BrandMarkPainter(context.tokens),
+        ),
+        const Text('AppLaunch'),
+      ],
+    ),
   );
 }
 

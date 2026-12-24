@@ -1,0 +1,47 @@
+/// One store rule and the official page that states it.
+class StoreLimit<T> {
+  const StoreLimit(this.value, this.source);
+
+  final T value;
+  final String source;
+}
+
+typedef PixelSize = ({int width, int height});
+
+const _playAssets =
+    'https://support.google.com/googleplay/android-developer/answer/9866151';
+const _playSetup =
+    'https://support.google.com/googleplay/android-developer/answer/9859152';
+const _appleInfo =
+    'https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/';
+const _appleScreenshots =
+    'https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/';
+
+/// Every store limit in the app. Checked on 24 December 2026.
+abstract final class PlayLimits {
+  static const icon = StoreLimit<PixelSize>((
+    width: 512,
+    height: 512,
+  ), _playAssets);
+  static const iconKilobytes = StoreLimit(1024, _playAssets);
+  static const featureGraphic = StoreLimit<PixelSize>((
+    width: 1024,
+    height: 500,
+  ), _playAssets);
+  static const minPhoneScreenshots = StoreLimit(2, _playAssets);
+  static const maxPhoneScreenshots = StoreLimit(8, _playAssets);
+  static const appName = StoreLimit(30, _playSetup);
+  static const shortDescription = StoreLimit(80, _playSetup);
+}
+
+abstract final class AppStoreLimits {
+  /// Apple asks for a full-bleed, opaque background.
+  static const icon = StoreLimit<PixelSize>((
+    width: 1024,
+    height: 1024,
+  ), 'https://developer.apple.com/design/human-interface-guidelines/app-icons');
+  static const minScreenshots = StoreLimit(1, _appleScreenshots);
+  static const maxScreenshots = StoreLimit(10, _appleScreenshots);
+  static const appName = StoreLimit(30, _appleInfo);
+  static const subtitle = StoreLimit(30, _appleInfo);
+}
