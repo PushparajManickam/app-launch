@@ -57,3 +57,6 @@ app.*.map.json
 *.pem
 *.mobileprovision
 key.properties
+
+# FVM
+.fvm/

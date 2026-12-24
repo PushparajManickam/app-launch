@@ -1,152 +1,124 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../services/project_repository.dart';
+/// Every colour and radius in the app. Change the look here and nowhere else.
+@immutable
+class AppTokens extends ThemeExtension<AppTokens> {
+  const AppTokens();
 
-abstract final class Palette {
-  static const pine = Color(0xFF0F4F47);
-  static const pineDeep = Color(0xFF0C2420);
-  static const marigold = Color(0xFFFFB81C);
-  static const onMarigold = Color(0xFF241900);
-  static const mist = Color(0xFFEFF4F2);
-}
+  Color get surface => const Color(0xFFFFFFFF);
+  Color get lavender => const Color(0xFFE6DEFA);
+  Color get lavenderPale => const Color(0xFFF6F3FD);
+  Color get lavenderTint => const Color(0xFFEFE9FC);
+  Color get navActive => const Color(0xFFE0D5FA);
+  Color get line => const Color(0xFFD9CEF7);
+  Color get lavenderStrong => const Color(0xFFC9B8F5);
+  Color get lavenderMid => const Color(0xFFA78FEA);
+  Color get lilac => const Color(0xFF8A6FDB);
 
-final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
-  ThemeModeNotifier.new,
-);
+  /// Screenshot background: [lilac] is too light behind white text.
+  Color get lilacDeep => const Color(0xFF7657CF);
+  Color get violet => const Color(0xFF5B3FB8);
+  Color get violetDark => const Color(0xFF432C91);
+  Color get ink => const Color(0xFF2A1F4A);
+  Color get inkSoft => const Color(0xFF43366B);
+  Color get muted => const Color(0xFF5A4F78);
+  Color get warnBg => const Color(0xFFFFEFD9);
+  Color get warnText => const Color(0xFF7A3B00);
 
-class ThemeModeNotifier extends Notifier<ThemeMode> {
-  static const _key = 'themeMode';
+  double get controlRadius => 14;
+  double get cardRadius => 20;
+  double get panelRadius => 28;
+  double get bannerRadius => 32;
+
+  // There is one theme, so there is nothing to vary or blend.
+  @override
+  AppTokens copyWith() => this;
 
   @override
-  ThemeMode build() =>
-      ThemeMode.values.asNameMap()[ref
-          .watch(preferencesProvider)
-          .getString(_key)] ??
-      ThemeMode.system;
-
-  void set(ThemeMode mode) {
-    state = mode;
-    ref.read(preferencesProvider).setString(_key, mode.name).ignore();
-  }
+  AppTokens lerp(AppTokens? other, double t) => this;
 }
 
-/// Light and dark themes. Tests pass `webFonts: false` to stay offline.
-ThemeData buildTheme(Brightness brightness, {bool webFonts = true}) {
-  final light = brightness == Brightness.light;
-  final ink = light ? const Color(0xFF12302B) : const Color(0xFFE8F1EE);
-  final muted = light ? const Color(0xFF4B635E) : const Color(0xFFA9C0BA);
-  final line = light ? const Color(0xFFCBD8D4) : const Color(0xFF2F5850);
-  final surface = light ? Colors.white : const Color(0xFF133630);
-  final ground = light ? Palette.mist : Palette.pineDeep;
+extension AppThemeContext on BuildContext {
+  AppTokens get tokens => Theme.of(this).extension<AppTokens>()!;
+  TextTheme get text => Theme.of(this).textTheme;
+}
 
-  final scheme = ColorScheme(
-    brightness: brightness,
-    primary: light ? Palette.pine : Palette.marigold,
-    onPrimary: light ? Colors.white : Palette.onMarigold,
-    primaryContainer: light ? const Color(0xFFD5E8E2) : const Color(0xFF1F4D44),
-    onPrimaryContainer: ink,
-    secondary: Palette.marigold,
-    onSecondary: Palette.onMarigold,
-    secondaryContainer: light
-        ? const Color(0xFFFFEBC2)
-        : const Color(0xFF4A3A10),
-    onSecondaryContainer: light ? Palette.onMarigold : const Color(0xFFFFE6B0),
-    error: light ? const Color(0xFFB3372A) : const Color(0xFFFF9C8A),
-    onError: light ? Colors.white : const Color(0xFF3B0A04),
-    errorContainer: light ? const Color(0xFFFBE0DB) : const Color(0xFF55231B),
-    onErrorContainer: light ? const Color(0xFF5E170E) : const Color(0xFFFFDAD3),
-    surface: surface,
-    onSurface: ink,
-    onSurfaceVariant: muted,
-    surfaceContainerLowest: surface,
-    surfaceContainerLow: surface,
-    surfaceContainer: surface,
-    surfaceContainerHigh: surface,
-    surfaceContainerHighest: light
-        ? const Color(0xFFE3ECE9)
-        : const Color(0xFF1B443C),
-    outline: light ? const Color(0xFF6E8882) : const Color(0xFF7D9A93),
-    outlineVariant: line,
-  );
+const codeFont = 'Fira Code';
 
-  final display = webFonts
-      ? GoogleFonts.bricolageGrotesque()
-      : const TextStyle();
-  final body = webFonts ? GoogleFonts.hankenGrotesk() : const TextStyle();
-  TextStyle d(double size, [double height = 1.12]) => display.copyWith(
+ThemeData buildTheme() {
+  const t = AppTokens();
+
+  TextStyle heading(double size, FontWeight weight, double height) => TextStyle(
+    fontFamily: 'Gabarito',
     fontSize: size,
+    fontWeight: weight,
     height: height,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -size * 0.018,
-    color: ink,
+    letterSpacing: size * -0.02,
+    color: t.ink,
   );
-  TextStyle b(double size, FontWeight weight, [Color? color]) => body.copyWith(
+  TextStyle body(double size, FontWeight weight, Color color) => TextStyle(
+    fontFamily: 'Albert Sans',
     fontSize: size,
+    fontWeight: weight,
     height: 1.5,
     letterSpacing: 0,
-    fontWeight: weight,
-    color: color ?? ink,
-  );
-
-  final text = TextTheme(
-    displayLarge: d(64, 1.02),
-    displayMedium: d(48, 1.05),
-    displaySmall: d(38),
-    headlineLarge: d(32),
-    headlineMedium: d(26),
-    headlineSmall: d(21, 1.2),
-    titleLarge: d(19, 1.25),
-    titleMedium: b(16, FontWeight.w600),
-    titleSmall: b(14, FontWeight.w600),
-    bodyLarge: b(17, FontWeight.w400),
-    bodyMedium: b(15, FontWeight.w400),
-    bodySmall: b(13, FontWeight.w400, muted),
-    labelLarge: b(15, FontWeight.w600),
-    labelMedium: b(13, FontWeight.w500),
-    labelSmall: b(12, FontWeight.w500, muted),
-  );
-
-  const buttonShape = StadiumBorder();
-  const buttonPadding = EdgeInsets.symmetric(horizontal: 22, vertical: 16);
-  final fieldBorder = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(6),
-    borderSide: BorderSide(color: scheme.outline),
+    color: color,
   );
 
   return ThemeData(
-    colorScheme: scheme,
-    scaffoldBackgroundColor: ground,
-    textTheme: text,
-    dividerTheme: DividerThemeData(color: line, space: 1, thickness: 1),
+    colorScheme: ColorScheme.light(
+      primary: t.violet,
+      onPrimary: t.surface,
+      secondary: t.violetDark,
+      onSecondary: t.surface,
+      surface: t.surface,
+      onSurface: t.ink,
+      onSurfaceVariant: t.muted,
+      outline: t.lavenderMid,
+      outlineVariant: t.line,
+      error: t.warnText,
+      onError: t.surface,
+    ),
+    scaffoldBackgroundColor: t.surface,
+    fontFamily: 'Albert Sans',
+    splashFactory: NoSplash.splashFactory,
+    materialTapTargetSize: MaterialTapTargetSize.padded,
+    textTheme: TextTheme(
+      displayLarge: heading(78, FontWeight.w700, 1),
+      headlineLarge: heading(40, FontWeight.w700, 1.05),
+      headlineMedium: heading(32, FontWeight.w600, 1.1),
+      headlineSmall: heading(24, FontWeight.w600, 1.2),
+      titleLarge: heading(22, FontWeight.w700, 1.2),
+      titleMedium: body(18, FontWeight.w600, t.ink),
+      bodyLarge: body(17, FontWeight.w400, t.ink),
+      bodyMedium: body(16, FontWeight.w400, t.ink),
+      labelLarge: body(18, FontWeight.w600, t.ink),
+    ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        shape: buttonShape,
-        padding: buttonPadding,
-        textStyle: text.labelLarge,
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(44, 56)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 28),
+        ),
+        elevation: const WidgetStatePropertyAll(0),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.hovered) ? t.violetDark : t.violet,
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(t.controlRadius),
+          ),
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              // strokeAlign 3 leaves a 3 px gap between button and ring.
+              ? BorderSide(color: t.lavenderMid, width: 3, strokeAlign: 3)
+              : null,
+        ),
       ),
     ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        shape: buttonShape,
-        padding: buttonPadding,
-        foregroundColor: ink,
-        side: BorderSide(color: scheme.outline),
-        textStyle: text.labelLarge,
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(textStyle: text.labelLarge),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: surface,
-      border: fieldBorder,
-      enabledBorder: fieldBorder,
-      helperMaxLines: 3,
-      errorMaxLines: 3,
-    ),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    extensions: const [t],
   );
 }
