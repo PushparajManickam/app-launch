@@ -1,4 +1,5 @@
 import 'package:app_launch/core/router/app_router.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,6 +30,25 @@ void main() {
     });
   }
 
+  testWidgets('controls are at least 44 px in a desktop browser', (
+    tester,
+  ) async {
+    for (final width in [390.0, 1440.0]) {
+      for (final route in [Routes.landing, Routes.setup, ...appRoutes]) {
+        await openApp(tester, route, saved: sample, width: width);
+        // Tall enough to show, and so check, the whole page.
+        tester.view.physicalSize = Size(width, 5000);
+        await tester.pumpAndSettle();
+        await expectLater(
+          tester,
+          meetsGuideline(const _ControlSize()),
+          reason: '$route at $width',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
   testWidgets('/app pages open setup when there is no project', (tester) async {
     for (final route in appRoutes) {
       await openApp(tester, route);
@@ -55,4 +75,13 @@ void main() {
     await tapText(tester, 'Store specs');
     expect(tester.getTopLeft(table).dy, inInclusiveRange(0, 900));
   });
+}
+
+/// Read-only text can be selected, but it is not a control.
+class _ControlSize extends MinimumTapTargetGuideline {
+  const _ControlSize() : super(size: const Size(44, 44), link: 'the design');
+
+  @override
+  bool shouldSkipNode(SemanticsNode node) =>
+      super.shouldSkipNode(node) || node.flagsCollection.isReadOnly;
 }

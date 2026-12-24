@@ -2,18 +2,24 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/browser/browser.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/logo/presentation/symbol_cubit.dart';
 import 'features/project/presentation/project_cubit.dart';
 
 class AppLaunch extends StatefulWidget {
   const AppLaunch({
     super.key,
     required this.project,
+    required this.symbol,
+    required this.browser,
     this.initialLocation = '/',
   });
 
   final ProjectCubit project;
+  final SymbolCubit symbol;
+  final Browser browser;
   final String initialLocation;
 
   @override
@@ -33,8 +39,12 @@ class _AppLaunchState extends State<AppLaunch> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocProvider.value(
-    value: widget.project,
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider.value(value: widget.project),
+      BlocProvider.value(value: widget.symbol),
+      RepositoryProvider.value(value: widget.browser),
+    ],
     child: MaterialApp.router(
       title: 'AppLaunch',
       debugShowCheckedModeBanner: false,

@@ -7,9 +7,11 @@ import '../../../core/store_limits.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/heading.dart';
 import '../../../core/widgets/progress_cell.dart';
+import '../../../core/widgets/selectable.dart';
 import '../../checklist/domain/listing_items.dart';
+import '../../logo/presentation/app_icon.dart';
+import '../../logo/presentation/symbol_cubit.dart';
 import '../../project/domain/project.dart';
-import '../../project/presentation/initials_icon.dart';
 import '../../project/presentation/project_cubit.dart';
 import '../../project/presentation/workspace_page.dart';
 import '../domain/readiness.dart';
@@ -99,7 +101,13 @@ class DashboardPage extends StatelessWidget {
     );
     if (confirmed != true || !context.mounted) return;
     try {
-      await context.read<ProjectCubit>().delete();
+      final project = context.read<ProjectCubit>();
+      final hasSymbol = project.state?.logo.hasSymbol ?? false;
+      await context.read<SymbolCubit>().clear().catchError((Object error) {
+        // A browser that never stored a picture has none to leave behind.
+        if (hasSymbol) throw error;
+      });
+      await project.delete();
       if (context.mounted) context.go(Routes.landing);
     } on Object {
       if (!context.mounted) return;
@@ -259,12 +267,12 @@ class _Tasks extends StatelessWidget {
         const SizedBox(height: 18),
         Text(
           tasks.isEmpty
-              ? 'Release and Checklist are finished. What is left needs the '
-                    'logo studio and validator, which are still being built.'
+              ? 'All done here. The screenshot checks need the screenshot '
+                    'studio, which is still being built.'
               : waiting > 0
-              ? '$waiting more ${waiting == 1 ? 'is' : 'are'} waiting in '
-                    'Release and Checklist.'
-              : 'These are the last ones in Release and Checklist.',
+              ? '$waiting more ${waiting == 1 ? 'is' : 'are'} waiting '
+                    'after these.'
+              : 'These are the last ones.',
           style: context.text.bodyMedium!.copyWith(color: t.muted),
         ),
       ],
@@ -273,13 +281,16 @@ class _Tasks extends StatelessWidget {
 
   Widget _action(BuildContext context, Task task) {
     final t = context.tokens;
-    final step = task.step;
-    return Semantics(
+    final (label, location) = switch (task.stage) {
+      StageName.brand => ('Open logo studio', Routes.logo),
+      StageName.build => ('Show steps', '${Routes.release}?step=${task.step}'),
+      StageName.validate => ('Open validator', Routes.validator),
+      StageName.publish => ('Open checklist', Routes.checklist),
+    };
+    return Selectable(
       label: task.title,
       child: TextButton(
-        onPressed: () => context.go(
-          step == null ? Routes.checklist : '${Routes.release}?step=$step',
-        ),
+        onPressed: () => context.go(location),
         style: t
             .plainLink(
               context.text.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
@@ -291,7 +302,7 @@ class _Tasks extends StatelessWidget {
               ),
               backgroundColor: WidgetStatePropertyAll(t.lavenderTint),
             ),
-        child: Text(step == null ? 'Open checklist' : 'Show steps'),
+        child: Text(label),
       ),
     );
   }
@@ -337,7 +348,7 @@ class _Preview extends StatelessWidget {
               Row(
                 spacing: 16,
                 children: [
-                  InitialsIcon(name: project.name, size: 76),
+                  AppIcon(project: project, size: 76),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

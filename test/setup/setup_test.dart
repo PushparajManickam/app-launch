@@ -1,4 +1,6 @@
 import 'package:app_launch/core/router/app_router.dart';
+import 'package:app_launch/features/logo/presentation/app_icon.dart';
+import 'package:app_launch/features/project/domain/logo.dart';
 import 'package:app_launch/features/project/domain/project.dart';
 import 'package:app_launch/features/setup/presentation/setup_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,13 @@ const emptyListing = {
   'subtitle': '',
   'keywords': '',
   'done': <String>[],
+  'logo': {
+    'background': 'violet',
+    'size': 100,
+    'hasSymbol': false,
+    'exportedAs': '',
+  },
+  'images': <String, Object>{},
 };
 
 void main() {
@@ -63,6 +72,18 @@ void main() {
     expect(cubit.state.step, 0);
   });
 
+  testWidgets('editing shows the icon made in the logo studio', (tester) async {
+    await openApp(
+      tester,
+      Routes.setup,
+      saved: sample.copyWith(
+        logo: const Logo(background: LogoBackground.night),
+      ),
+    );
+    final icon = tester.widget<AppIcon>(find.byType(AppIcon));
+    expect(icon.project.logo.background, LogoBackground.night);
+  });
+
   testWidgets('setup creates, edits and deletes a project', (tester) async {
     final project = await openApp(tester, Routes.setup, width: 390);
     FilledButton button() => tester.widget(find.byType(FilledButton));
@@ -90,7 +111,7 @@ void main() {
     await tapText(tester, 'Screenshots');
     await tapText(tester, 'Create project');
 
-    expect(find.text('24 checks left for Google Play'), findsOneWidget);
+    expect(find.text('23 checks left for Google Play'), findsOneWidget);
     expect(project.state!.toJson(), {
       ...emptyListing,
       'name': 'Kolam Daily',

@@ -51,3 +51,21 @@ abstract final class AppStoreLimits {
     'https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/',
   );
 }
+
+/// Android's adaptive icon, in the units its guide uses (dp).
+abstract final class AdaptiveIcon {
+  static const _guide =
+      'https://developer.android.com/develop/ui/views/launch/icon_design_adaptive';
+
+  /// The whole layer.
+  static const layer = StoreLimit(108.0, _guide);
+
+  /// The most a launcher shows.
+  static const visible = StoreLimit(72.0, _guide);
+
+  /// The circle that no launcher crops.
+  static const safeZone = StoreLimit(66.0, _guide);
+
+  /// [layer] at the largest screen density, 4 pixels per dp.
+  static const pixels = 432;
+}
