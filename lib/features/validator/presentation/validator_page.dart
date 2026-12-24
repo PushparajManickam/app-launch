@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/browser/browser.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/section.dart';
 import '../../../core/widgets/selectable.dart';
 import '../../project/domain/image_facts.dart';
 import '../../project/domain/project.dart';
@@ -41,6 +43,7 @@ class _ValidatorPageState extends State<ValidatorPage> {
   @override
   Widget build(BuildContext context) => WorkspacePage(
     route: Routes.validator,
+    gap: 26,
     title: (project, _) =>
         switch (_checks(project).where((c) => c.fix != null).length) {
           0 => 'All checks passed',
@@ -70,14 +73,17 @@ class _ValidatorPageState extends State<ValidatorPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 26,
         children: [
-          _checker(project),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final (i, (name, test)) in filters.indexed)
-                _filterButton(i, '$name${checks.where(test).length}'),
-            ],
+          Section(label: 'Check an image', child: _checker(project)),
+          Section(
+            label: 'Filter results',
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (i, (name, test)) in filters.indexed)
+                  _filterButton(i, '$name${checks.where(test).length}'),
+              ],
+            ),
           ),
           _Results(checks.where(filters[_filter].$2).toList()),
         ],
@@ -104,6 +110,8 @@ class _ValidatorPageState extends State<ValidatorPage> {
           child: DropdownButtonFormField<ImageKind>(
             initialValue: kind,
             isExpanded: true,
+            // Both let the field grow with large text.
+            isDense: false,
             itemHeight: null,
             style: context.text.bodyMedium,
             dropdownColor: t.surface,
@@ -112,12 +120,12 @@ class _ValidatorPageState extends State<ValidatorPage> {
             decoration: const InputDecoration(
               contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             ),
+            selectedItemBuilder: (_) => [
+              for (final kind in kinds) Text(_describe(kind)),
+            ],
             items: [
               for (final kind in kinds)
-                DropdownMenuItem(
-                  value: kind,
-                  child: Text('${kind.label}, ${kind.sizeText}'),
-                ),
+                DropdownMenuItem(value: kind, child: _Entry(_describe(kind))),
             ],
             onChanged: (kind) => setState(() {
               _kind = kind;
@@ -147,7 +155,7 @@ class _ValidatorPageState extends State<ValidatorPage> {
         spacing: 18,
         children: [
           LayoutBuilder(
-            builder: (context, box) => box.maxWidth < 560
+            builder: (context, box) => box.maxWidth < context.scaled(560)
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 18,
@@ -159,7 +167,9 @@ class _ValidatorPageState extends State<ValidatorPage> {
                     children: [
                       Flexible(
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 340),
+                          constraints: BoxConstraints(
+                            maxWidth: context.scaled(340),
+                          ),
                           child: select,
                         ),
                       ),
@@ -202,10 +212,8 @@ class _ValidatorPageState extends State<ValidatorPage> {
               backgroundColor: WidgetStatePropertyAll(
                 selected ? t.lavenderTint : t.surface,
               ),
-              side: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.focused)
-                    ? BorderSide(color: t.lavenderMid, width: 3, strokeAlign: 3)
-                    : BorderSide(color: selected ? t.violet : t.line, width: 2),
+              side: WidgetStatePropertyAll(
+                BorderSide(color: selected ? t.violet : t.line, width: 2),
               ),
             ),
         child: Text(label),
@@ -244,6 +252,25 @@ class _ValidatorPageState extends State<ValidatorPage> {
   }
 }
 
+String _describe(ImageKind kind) => '${kind.label}, ${kind.sizeText}';
+
+/// An entry of the open list, with a ring while it has the focus.
+class _Entry extends StatelessWidget {
+  const _Entry(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: ShapeDecoration(
+      shape: context.tokens.controlShape(radius: 8).resolve({
+        if (Focus.of(context).hasFocus) WidgetState.focused,
+      }),
+    ),
+    child: Text(text),
+  );
+}
+
 class _Results extends StatelessWidget {
   const _Results(this.checks);
 
@@ -256,7 +283,7 @@ class _Results extends StatelessWidget {
       return Text('Nothing needs a fix.', style: context.text.bodyLarge);
     }
     return LayoutBuilder(
-      builder: (context, box) => box.maxWidth < 760
+      builder: (context, box) => box.maxWidth < context.scaled(760)
           ? Column(
               children: [for (final check in checks) _card(context, check)],
             )
@@ -286,7 +313,10 @@ class _Results extends StatelessWidget {
                           'Found',
                           'Result',
                         ])
-                          _cell(_strong(context, name)),
+                          Semantics(
+                            role: SemanticsRole.columnHeader,
+                            child: _cell(_strong(context, name)),
+                          ),
                       ],
                     ),
                     for (final check in checks)

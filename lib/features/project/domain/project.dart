@@ -2,6 +2,7 @@ import 'package:characters/characters.dart';
 
 import 'image_facts.dart';
 import 'logo.dart';
+import 'screenshots.dart';
 
 enum Store {
   googlePlay('Google Play', 'Google Play'),
@@ -38,6 +39,7 @@ class Project {
     this.done = const {},
     this.logo = const Logo(),
     this.images = const {},
+    this.screenshots = const ScreenshotSet(),
   });
 
   /// Throws if [json] is not a saved project.
@@ -69,6 +71,9 @@ class Project {
           value as Map<String, dynamic>,
         ),
     },
+    screenshots: json['screenshots'] == null
+        ? const ScreenshotSet()
+        : ScreenshotSet.fromJson(json['screenshots'] as Map<String, dynamic>),
   );
 
   final String name;
@@ -91,6 +96,13 @@ class Project {
   /// The last file checked for each kind of image.
   final Map<ImageKind, ImageFacts> images;
 
+  final ScreenshotSet screenshots;
+
+  /// Whether the browser stores pictures for this project.
+  bool get hasPictures =>
+      logo.hasSymbol ||
+      screenshots.shots.any((shot) => shot.captures.isNotEmpty);
+
   /// Everything that changes how the exported icons look.
   String get iconDesign =>
       '${logo.background.name} ${logo.size} '
@@ -110,6 +122,7 @@ class Project {
     Set<String>? done,
     Logo? logo,
     Map<ImageKind, ImageFacts>? images,
+    ScreenshotSet? screenshots,
   }) => Project(
     name: name ?? this.name,
     packageId: packageId ?? this.packageId,
@@ -121,6 +134,7 @@ class Project {
     done: done ?? this.done,
     logo: logo ?? this.logo,
     images: images ?? this.images,
+    screenshots: screenshots ?? this.screenshots,
   );
 
   Project toggled(String id) =>
@@ -140,6 +154,7 @@ class Project {
       for (final MapEntry(:key, :value) in images.entries)
         key.name: value.toJson(),
     },
+    'screenshots': screenshots.toJson(),
   };
 }
 

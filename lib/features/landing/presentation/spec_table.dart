@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/store_limits.dart';
@@ -45,7 +46,9 @@ final _rows = [
 ];
 
 class SpecTable extends StatelessWidget {
-  const SpecTable({super.key});
+  const SpecTable({super.key, required this.title});
+
+  final FocusNode title;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +65,7 @@ class SpecTable extends StatelessWidget {
         Heading(
           'What each store asks for',
           level: 2,
+          focusNode: title,
           style: t.heading(context.fluid(0.034, 32, 46), height: 1.08),
         ),
         const SizedBox(height: 14),
@@ -74,51 +78,119 @@ class SpecTable extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 36),
-        LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Container(
-              width: math.max(640, box.maxWidth),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(t.cardRadius),
+        _SidewaysScroll(
+          label: 'Store limits, scrolls sideways',
+          minWidth: math.max(640, context.scaled(480)),
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(t.cardRadius),
+            ),
+            foregroundDecoration: BoxDecoration(
+              border: Border.all(color: t.line),
+              borderRadius: BorderRadius.circular(t.cardRadius),
+            ),
+            child: Table(
+              columnWidths: const {
+                0: FlexColumnWidth(28),
+                1: FlexColumnWidth(36),
+                2: FlexColumnWidth(36),
+              },
+              border: TableBorder(
+                horizontalInside: BorderSide(color: t.lavender),
               ),
-              foregroundDecoration: BoxDecoration(
-                border: Border.all(color: t.line),
-                borderRadius: BorderRadius.circular(t.cardRadius),
-              ),
-              child: Table(
-                columnWidths: const {
-                  0: FlexColumnWidth(28),
-                  1: FlexColumnWidth(36),
-                  2: FlexColumnWidth(36),
-                },
-                border: TableBorder(
-                  horizontalInside: BorderSide(color: t.lavender),
+              children: [
+                TableRow(
+                  decoration: BoxDecoration(color: t.lavender),
+                  children: [
+                    for (final name in const [
+                      'Asset',
+                      'Google Play',
+                      'App Store',
+                    ])
+                      Semantics(
+                        role: SemanticsRole.columnHeader,
+                        child: cell(name, strong),
+                      ),
+                  ],
                 ),
-                children: [
+                for (final (asset, play, apple) in _rows)
                   TableRow(
-                    decoration: BoxDecoration(color: t.lavender),
                     children: [
-                      cell('Asset', strong),
-                      cell('Google Play', strong),
-                      cell('App Store', strong),
+                      cell(asset, strong),
+                      cell(play, body),
+                      cell(apple, body),
                     ],
                   ),
-                  for (final (asset, play, apple) in _rows)
-                    TableRow(
-                      children: [
-                        cell(asset, strong),
-                        cell(play, body),
-                        cell(apple, body),
-                      ],
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Scrolls sideways where the window is narrower than [minWidth]. The Tab key
+/// then stops here, so that the arrow keys can scroll it.
+class _SidewaysScroll extends StatefulWidget {
+  const _SidewaysScroll({
+    required this.label,
+    required this.minWidth,
+    required this.child,
+  });
+
+  final String label;
+  final double minWidth;
+  final Widget child;
+
+  @override
+  State<_SidewaysScroll> createState() => _SidewaysScrollState();
+}
+
+class _SidewaysScrollState extends State<_SidewaysScroll> {
+  final _node = FocusNode();
+  bool _focused = false;
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth >= widget.minWidth) return widget.child;
+        return Container(
+          foregroundDecoration: _focused
+              ? ShapeDecoration(
+                  shape: t.controlShape(radius: t.cardRadius).resolve({
+                    WidgetState.focused,
+                  }),
+                )
+              : null,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              label: widget.label,
+              focusable: true,
+              focused: _focused,
+              onFocus: _node.requestFocus,
+              child: Focus(
+                focusNode: _node,
+                includeSemantics: false,
+                onFocusChange: (focused) => setState(() => _focused = focused),
+                child: SizedBox(width: widget.minWidth, child: widget.child),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -54,7 +54,7 @@ void main() {
     final start = Readiness(sample, Store.googlePlay);
     // Only the app name passes the validator so far.
     expect((start.done, start.total), (1, 24));
-    expect(Readiness(sample, Store.appStore).total, 26);
+    expect(Readiness(sample, Store.appStore).total, 27);
     expect(start.tasks.first.title, 'Export the icon set');
     expect(start.tasks[1].title, 'Set the version');
 

@@ -17,7 +17,6 @@ dependencies:
   flutter_web_plugins:
     sdk: flutter
   go_router: ^18.2.1
-  image: ^4.14.0
   material_ui: ^1.14.0
   shared_preferences: ^2.5.6
   web: ^1.1.2
@@ -26,6 +25,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  # Tests read the exported files with it, as a second opinion.
+  image: ^4.14.0
 
 flutter:
   uses-material-design: true
@@ -44,3 +45,8 @@ flutter:
     - family: Fira Code
       fonts:
         - asset: assets/fonts/FiraCode.ttf
+    # The app does not use Roboto. Without a font of this name, Flutter fetches
+    # one from a Google server.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/AlbertSans.ttf

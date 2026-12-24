@@ -1,7 +1,9 @@
 import '../../checklist/domain/listing_items.dart';
 import '../../project/domain/image_facts.dart';
 import '../../project/domain/project.dart';
+import '../../project/domain/screenshots.dart';
 import '../../release/domain/release_steps.dart';
+import '../../screenshots/domain/screenshot_rules.dart';
 import '../../validator/domain/asset_checks.dart';
 import '../../validator/domain/image_rules.dart';
 
@@ -9,8 +11,15 @@ enum StageName { brand, build, validate, publish }
 
 typedef Stage = ({StageName name, int done, int total, String note});
 
-/// Something the user can do now. [step] is set for release steps.
-typedef Task = ({StageName stage, String title, String why, String? step});
+/// Something the user can do now. [step] is set for a release step, and [size]
+/// for a set of screenshots.
+typedef Task = ({
+  StageName stage,
+  String title,
+  String why,
+  String? step,
+  ScreenshotSize? size,
+});
 
 /// How far [project] is from review in one store.
 class Readiness {
@@ -67,6 +76,7 @@ class Readiness {
           title: 'Export the icon set',
           why: 'It makes the five icon files that the stores and Android need.',
           step: null,
+          size: null,
         ),
       for (final step in stepsLeft)
         (
@@ -74,9 +84,12 @@ class Readiness {
           title: step.title,
           why: step.why,
           step: step.id,
+          size: null,
         ),
       for (final kind in ImageKind.values)
         if (kind.store == store) ?_imageTask(project, kind),
+      for (final size in ScreenshotSize.values)
+        if (size.store == store) ?_screenshotTask(project, size),
       for (final item in itemsLeft)
         (
           stage: StageName.publish,
@@ -85,6 +98,7 @@ class Readiness {
               ? 'You said you have this ready. ${item.problem ?? item.help}'
               : item.problem ?? item.help,
           step: null,
+          size: null,
         ),
     ];
   }
@@ -101,6 +115,29 @@ class Readiness {
           ? '${kind.store.label} needs one at ${kind.sizeText} px.'
           : kind.fixes(image).join(' '),
       step: null,
+      size: null,
+    );
+  }
+
+  static Task? _screenshotTask(Project project, ScreenshotSize size) {
+    final set = project.screenshots;
+    if (!size.neededBy(set) || set.exportedAt(size) >= size.least) return null;
+    final ready = set.readyAt(size).length;
+    return (
+      stage: StageName.validate,
+      title: switch (size) {
+        ScreenshotSize.playPhone => 'Make phone screenshots',
+        ScreenshotSize.iphone => 'Make 6.9 inch iPhone screenshots',
+        ScreenshotSize.ipad => 'Make 13 inch iPad screenshots',
+      },
+      why: ready >= size.least
+          ? '$ready ${ready == 1 ? 'is' : 'are'} ready to export.'
+          : ready > 0
+          ? 'You have $ready, and need at least ${size.least}.'
+          : 'None uploaded yet. You need at least ${size.least}, '
+                'and can have ${size.most}.',
+      step: null,
+      size: size,
     );
   }
 

@@ -5,16 +5,20 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/browser/browser.dart';
+import '../../../core/images/images.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/store_limits.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/check_tile.dart';
+import '../../../core/widgets/four_cells.dart';
 import '../../../core/widgets/heading.dart';
 import '../../../core/widgets/kolam.dart';
+import '../../../core/widgets/section.dart';
 import '../../../core/widgets/selectable.dart';
 import '../../project/domain/image_facts.dart';
 import '../../project/domain/logo.dart';
 import '../../project/domain/project.dart';
+import '../../project/presentation/background_picker.dart';
 import '../../project/presentation/save_project.dart';
 import '../../project/presentation/workspace_page.dart';
 import '../../validator/data/image_inspector.dart';
@@ -71,29 +75,18 @@ class _LogoPageState extends State<LogoPage> {
             : () => unawaited(
                 _export(project, LogoArt(context.tokens, project, symbol)),
               ),
-        style: context.smallButton,
+        style: context.exportButton,
         child: Text(_busy ? 'Exporting' : 'Export icon set'),
       ),
       content: (project, _) {
         final art = LogoArt(context.tokens, project, symbol);
         _measure(art);
-        final preview = _preview(art);
-        final controls = _controls(project, art);
-        return LayoutBuilder(
-          builder: (context, box) => box.maxWidth < 660
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 32,
-                  children: [preview, controls],
-                )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 40,
-                  children: [
-                    Expanded(flex: 3, child: preview),
-                    Expanded(flex: 2, child: controls),
-                  ],
-                ),
+        return TwoColumns(
+          stackBelow: 660,
+          gap: 40,
+          stackedGap: 32,
+          first: _preview(art),
+          second: _controls(project, art),
         );
       },
     );
@@ -222,41 +215,27 @@ class _LogoPageState extends State<LogoPage> {
             ),
           ],
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
-          children: [
-            Text('Background', style: label),
-            Wrap(
-              children: [
-                for (final background in LogoBackground.values)
-                  _Swatch(
-                    label: background.label,
-                    colour: logoColours(t, background).$1,
-                    selected: background == logo.background,
-                    onPressed: () =>
-                        save(logo.copyWith(background: background)),
-                  ),
-              ],
-            ),
-          ],
+        BackgroundPicker(
+          selected: logo.background,
+          colourOf: (backdrop) => logoColours(t, backdrop).$1,
+          onPicked: (backdrop) => save(logo.copyWith(background: backdrop)),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(child: Text('Symbol size', style: label)),
-                ExcludeSemantics(
-                  child: Text(
+            ExcludeSemantics(
+              child: Row(
+                children: [
+                  Expanded(child: Text('Symbol size', style: label)),
+                  Text(
                     '${logo.size}%',
                     style: label!.copyWith(
                       fontWeight: FontWeight.w500,
                       color: t.muted,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             MergeSemantics(
               child: Semantics(
@@ -282,13 +261,20 @@ class _LogoPageState extends State<LogoPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
           children: [
-            Text('Launcher crop', style: label),
-            Row(
-              spacing: 10,
-              children: [
-                for (final (i, (name, corner)) in _crops.indexed)
-                  Expanded(child: _cropButton(project, i, name, corner)),
-              ],
+            ExcludeSemantics(child: Text('Launcher crop', style: label)),
+            Section(
+              label: 'Launcher crop',
+              child: FourCells(
+                // The longest name, "Rounded", is 62 px wide, and the button
+                // adds 4 px on both sides.
+                minWidth: 70,
+                gap: 10,
+                rowGap: 10,
+                children: [
+                  for (final (i, (name, corner)) in _crops.indexed)
+                    _cropButton(project, i, name, corner),
+                ],
+              ),
             ),
           ],
         ),
@@ -346,13 +332,9 @@ class _LogoPageState extends State<LogoPage> {
               backgroundColor: WidgetStatePropertyAll(
                 selected ? t.lavenderPale : t.surface,
               ),
-              side: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.focused)
-                    ? BorderSide(color: t.lavenderMid, width: 3, strokeAlign: 3)
-                    : BorderSide(
-                        color: selected ? t.violet : t.lavender,
-                        width: 2,
-                      ),
+              shape: t.controlShape(radius: 16),
+              side: WidgetStatePropertyAll(
+                BorderSide(color: selected ? t.violet : t.lavender, width: 2),
               ),
             ),
         child: Column(
@@ -434,7 +416,7 @@ class _LogoPageState extends State<LogoPage> {
     setState(() => _busy = true);
     final browser = context.read<Browser>();
     try {
-      final files = await drawIconFiles(art);
+      final files = await drawIconFiles(art, browser.deflate);
       final images = {
         ImageKind.playIcon: (await inspectImage(files[IconFiles.googlePlay]!))!,
         ImageKind.appStoreIcon: (await inspectImage(
@@ -466,56 +448,6 @@ class _LogoPageState extends State<LogoPage> {
 
   void _report(String? problem) {
     if (mounted) setState(() => _problem = problem);
-  }
-}
-
-class _Swatch extends StatelessWidget {
-  const _Swatch({
-    required this.label,
-    required this.colour,
-    required this.selected,
-    required this.onPressed,
-  });
-
-  final String label;
-  final Color colour;
-  final bool selected;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      width: 64,
-      height: 64,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: selected ? t.violet : Colors.transparent,
-          width: 3,
-        ),
-        borderRadius: BorderRadius.circular(21),
-      ),
-      child: Selectable(
-        selected: selected,
-        label: label,
-        child: TextButton(
-          onPressed: onPressed,
-          style: ButtonStyle(
-            backgroundColor: WidgetStatePropertyAll(colour),
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-            ),
-            side: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.focused)
-                  ? BorderSide(color: t.lavenderMid, width: 3, strokeAlign: 3)
-                  : BorderSide(color: t.lavenderMid),
-            ),
-          ),
-          child: const SizedBox(),
-        ),
-      ),
-    );
   }
 }
 

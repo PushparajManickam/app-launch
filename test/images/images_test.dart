@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
+import 'package:app_launch/core/images/images.dart';
 import 'package:app_launch/core/router/app_router.dart';
 import 'package:app_launch/core/theme/app_theme.dart';
 import 'package:app_launch/features/logo/data/icon_export.dart';
 import 'package:app_launch/features/logo/domain/safe_zone.dart';
 import 'package:app_launch/features/logo/presentation/logo_art.dart';
+import 'package:app_launch/features/project/domain/backdrop.dart';
 import 'package:app_launch/features/project/domain/image_facts.dart';
 import 'package:app_launch/features/project/domain/logo.dart';
 import 'package:app_launch/features/project/domain/project.dart';
@@ -17,25 +19,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
 import '../helpers.dart';
-
-/// A PNG of one solid colour, or clear with a solid circle in the middle.
-Uint8List png(int width, int height, {bool alpha = false, bool dot = false}) {
-  final image = img.Image(
-    width: width,
-    height: height,
-    numChannels: alpha ? 4 : 3,
-  );
-  if (dot) {
-    img.fillCircle(
-      image,
-      x: width ~/ 2,
-      y: height ~/ 2,
-      radius: width ~/ 4,
-      color: img.ColorRgba8(200, 30, 30, 255),
-    );
-  }
-  return img.encodePng(image);
-}
 
 void main() {
   const tokens = AppTokens();
@@ -136,7 +119,7 @@ void main() {
       for (final store in Store.values)
         ...assetChecks(store, sample.copyWith(done: done)),
     ];
-    expect(checks, hasLength(12));
+    expect(checks, hasLength(13));
     for (final asset in ['App bundle', 'Version number']) {
       expect(checks.firstWhere((c) => c.asset == asset).fix, isNull);
     }
@@ -151,7 +134,9 @@ void main() {
         sample.copyWith(logo: const Logo(hasSymbol: true)),
         await decodeImage(png(200, 200, alpha: true, dot: true)),
       );
-      final zip = ZipDecoder().decodeBytes(zipFiles(await drawIconFiles(art)));
+      final zip = ZipDecoder().decodeBytes(
+        zipFiles(await drawIconFiles(art, FakeBrowser().deflate)),
+      );
       img.Image open(String name) =>
           img.decodePng(zip.findFile(name)!.readBytes()!)!;
       expect(zip.files, hasLength(5));
@@ -211,7 +196,7 @@ void main() {
     await tapText(tester, 'Logo studio');
     await tester.tap(find.bySemanticsLabel('Night'));
     await tester.pumpAndSettle();
-    expect(project.state!.logo.background, LogoBackground.night);
+    expect(project.state!.logo.background, Backdrop.night);
     expect(find.text('Not exported yet'), findsOneWidget);
     expect(
       tester.getSemantics(find.bySemanticsLabel('Night')),

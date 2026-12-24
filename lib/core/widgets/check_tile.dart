@@ -38,12 +38,9 @@ class _CheckTileState extends State<CheckTile> {
       child: DecoratedBox(
         position: DecorationPosition.foreground,
         decoration: ShapeDecoration(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(card ? 18 : 8),
-            side: _focused
-                ? BorderSide(color: t.lavenderMid, width: 3, strokeAlign: 2)
-                : BorderSide.none,
-          ),
+          shape: t.controlShape(radius: card ? 18 : 8).resolve({
+            if (_focused) WidgetState.focused,
+          }),
         ),
         child: DecoratedBox(
           decoration: BoxDecoration(

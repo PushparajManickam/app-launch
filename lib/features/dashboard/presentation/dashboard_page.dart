@@ -1,19 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/browser/browser.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/store_limits.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/confirm.dart';
 import '../../../core/widgets/heading.dart';
 import '../../../core/widgets/progress_cell.dart';
+import '../../../core/widgets/section.dart';
 import '../../../core/widgets/selectable.dart';
 import '../../checklist/domain/listing_items.dart';
 import '../../logo/presentation/app_icon.dart';
 import '../../logo/presentation/symbol_cubit.dart';
 import '../../project/domain/project.dart';
+import '../../project/domain/screenshots.dart';
 import '../../project/presentation/project_cubit.dart';
 import '../../project/presentation/workspace_page.dart';
+import '../../screenshots/domain/screenshot_rules.dart';
+import '../../screenshots/presentation/screenshot_preview.dart';
 import '../domain/readiness.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -22,6 +30,7 @@ class DashboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => WorkspacePage(
     route: Routes.overview,
+    gap: 32,
     titleSize: context.fluid(0.034, 32, 46),
     storeLabels: {for (final store in Store.values) store: store.label},
     title: (project, store) => switch (Readiness(project, store).left) {
@@ -35,28 +44,17 @@ class DashboardPage extends StatelessWidget {
     },
     content: (project, store) {
       final readiness = Readiness(project, store);
-      final tasks = _Tasks(readiness.tasks);
-      final preview = _Preview(project: project, store: store);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 32,
         children: [
-          _Stages(readiness.stages),
-          LayoutBuilder(
-            builder: (context, box) => box.maxWidth < 668
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 40,
-                    children: [tasks, preview],
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 48,
-                    children: [
-                      Expanded(flex: 3, child: tasks),
-                      Expanded(flex: 2, child: preview),
-                    ],
-                  ),
+          Section(label: 'Checks by stage', child: _Stages(readiness.stages)),
+          TwoColumns(
+            stackBelow: 668,
+            gap: 48,
+            stackedGap: 40,
+            first: _Tasks(readiness.tasks),
+            second: _Preview(project: project, store: store),
           ),
           Wrap(
             spacing: 28,
@@ -66,7 +64,7 @@ class DashboardPage extends StatelessWidget {
                 child: const Text('Edit project'),
               ),
               TextButton(
-                onPressed: () => _delete(context, project.name),
+                onPressed: () => unawaited(_delete(context, project)),
                 child: const Text('Delete project'),
               ),
             ],
@@ -76,38 +74,26 @@ class DashboardPage extends StatelessWidget {
     },
   );
 
-  Future<void> _delete(BuildContext context, String name) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Delete $name?'),
-        content: const Text(
-          'This removes the project from this browser. You cannot undo it.',
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-        actionsOverflowButtonSpacing: 12,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep project'),
-          ),
-          const SizedBox(width: 12),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete project'),
-          ),
-        ],
-      ),
+  Future<void> _delete(BuildContext context, Project project) async {
+    final sure = await confirm(
+      context,
+      title: 'Delete ${project.name}?',
+      message:
+          'This removes the project and its pictures from this browser. '
+          'You cannot undo it.',
+      keep: 'Keep project',
+      goAhead: 'Delete project',
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!sure || !context.mounted) return;
+    final saved = context.read<ProjectCubit>();
+    final symbol = context.read<SymbolCubit>();
     try {
-      final project = context.read<ProjectCubit>();
-      final hasSymbol = project.state?.logo.hasSymbol ?? false;
-      await context.read<SymbolCubit>().clear().catchError((Object error) {
+      await context.read<Browser>().deleteImages().catchError((Object error) {
         // A browser that never stored a picture has none to leave behind.
-        if (hasSymbol) throw error;
+        if (project.hasPictures) throw error;
       });
-      await project.delete();
+      symbol.forget();
+      await saved.delete();
       if (context.mounted) context.go(Routes.landing);
     } on Object {
       if (!context.mounted) return;
@@ -136,10 +122,9 @@ class _Stages extends StatelessWidget {
     ),
     child: LayoutBuilder(
       builder: (context, box) {
-        final columns = ((box.maxWidth + _gap) / (190 + _gap)).floor().clamp(
-          1,
-          4,
-        );
+        final columns = ((box.maxWidth + _gap) / (context.scaled(190) + _gap))
+            .floor()
+            .clamp(1, 4);
         return Wrap(
           spacing: _gap,
           runSpacing: _gap,
@@ -248,7 +233,7 @@ class _Tasks extends StatelessWidget {
                   ],
                 );
                 final button = _action(context, task);
-                return box.maxWidth < 400
+                return box.maxWidth < context.scaled(400)
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 8,
@@ -267,8 +252,7 @@ class _Tasks extends StatelessWidget {
         const SizedBox(height: 18),
         Text(
           tasks.isEmpty
-              ? 'All done here. The screenshot checks need the screenshot '
-                    'studio, which is still being built.'
+              ? 'Everything is done. You can send your app to the store.'
               : waiting > 0
               ? '$waiting more ${waiting == 1 ? 'is' : 'are'} waiting '
                     'after these.'
@@ -281,12 +265,18 @@ class _Tasks extends StatelessWidget {
 
   Widget _action(BuildContext context, Task task) {
     final t = context.tokens;
-    final (label, location) = switch (task.stage) {
-      StageName.brand => ('Open logo studio', Routes.logo),
-      StageName.build => ('Show steps', '${Routes.release}?step=${task.step}'),
-      StageName.validate => ('Open validator', Routes.validator),
-      StageName.publish => ('Open checklist', Routes.checklist),
-    };
+    final size = task.size;
+    final (label, location) = size != null
+        ? ('Create set', '${Routes.screenshots}?size=${size.name}')
+        : switch (task.stage) {
+            StageName.brand => ('Open logo studio', Routes.logo),
+            StageName.build => (
+              'Show steps',
+              '${Routes.release}?step=${task.step}',
+            ),
+            StageName.validate => ('Open validator', Routes.validator),
+            StageName.publish => ('Open checklist', Routes.checklist),
+          };
     return Selectable(
       label: task.title,
       child: TextButton(
@@ -330,6 +320,10 @@ class _Preview extends StatelessWidget {
       ),
     };
     final muted = context.text.bodyMedium!.copyWith(color: t.muted);
+    // The first size of a store is its phone.
+    final size = ScreenshotSize.values.firstWhere((s) => s.store == store);
+    final shots = project.screenshots.readyAt(size);
+    final exported = project.screenshots.exportedAt(size) > 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -370,20 +364,34 @@ class _Preview extends StatelessWidget {
                 children: [
                   for (var i = 0; i < 3; i++)
                     Expanded(
-                      child: AspectRatio(
-                        aspectRatio: 9 / 16,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: t.lavenderPale,
-                            border: Border.all(color: t.lavenderStrong),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                      child: Container(
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: t.lavenderPale,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        foregroundDecoration: BoxDecoration(
+                          border: Border.all(color: t.lavenderStrong),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: AspectRatio(
+                          aspectRatio: size.aspectRatio,
+                          child: i < shots.length
+                              ? ScreenshotPreview(size: size, shot: shots[i])
+                              : null,
                         ),
                       ),
                     ),
                 ],
               ),
-              Text('No screenshots yet', style: muted),
+              Text(
+                shots.isEmpty
+                    ? 'No screenshots yet'
+                    : '${shots.length} '
+                          '${shots.length == 1 ? 'screenshot' : 'screenshots'}, '
+                          '${exported ? 'exported' : 'not exported yet'}',
+                style: muted,
+              ),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 spacing: 12,

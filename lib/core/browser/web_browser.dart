@@ -12,25 +12,38 @@ class WebBrowser implements Browser {
   static const _images = 'images';
 
   @override
-  Future<PickedFile?> pickFile(String accept) async {
-    final picked = Completer<web.File?>();
+  Future<PickedFile?> pickFile(String accept) async =>
+      (await _pick(accept, several: false)).firstOrNull;
+
+  @override
+  Future<List<PickedFile>> pickFiles(String accept) =>
+      _pick(accept, several: true);
+
+  Future<List<PickedFile>> _pick(String accept, {required bool several}) async {
+    final closed = Completer<void>();
     final input = web.HTMLInputElement()
       ..type = 'file'
       ..accept = accept
+      ..multiple = several
       ..hidden = true.toJS;
+    final done = ((web.Event _) {
+      closed.complete();
+    }).toJS;
     input
-      ..onchange = ((web.Event _) {
-        picked.complete(input.files?.item(0));
-      }).toJS
-      ..oncancel = ((web.Event _) {
-        picked.complete(null);
-      }).toJS;
+      ..onchange = done
+      ..oncancel = done;
     // Safari ignores the click if the input is not in the page.
     web.document.body!.append(input);
     input.click();
-    final file = await picked.future;
+    await closed.future;
     input.remove();
-    if (file == null) return null;
+    return [
+      for (var i = 0; i < (input.files?.length ?? 0); i++)
+        await _read(input.files!.item(i)!),
+    ];
+  }
+
+  Future<PickedFile> _read(web.File file) async {
     try {
       final buffer = await file.arrayBuffer().toDart;
       return (name: file.name, bytes: buffer.toDart.asUint8List());
@@ -55,6 +68,19 @@ class WebBrowser implements Browser {
   }
 
   @override
+  Future<Uint8List> deflate(Uint8List bytes) async {
+    final zlib = web.CompressionStream('deflate');
+    final stream = web.Blob([bytes.toJS].toJS).stream().pipeThrough(
+      web.ReadableWritablePair(
+        readable: zlib.readable,
+        writable: zlib.writable,
+      ),
+    );
+    final buffer = await web.Response(stream).arrayBuffer().toDart;
+    return buffer.toDart.asUint8List();
+  }
+
+  @override
   Future<Uint8List?> readImage(String key) async {
     final request = (await _transaction('readonly'))
         .objectStore(_images)
@@ -66,6 +92,10 @@ class WebBrowser implements Browser {
   @override
   Future<void> writeImage(String key, Uint8List bytes) =>
       _change((store) => store.put(bytes.toJS, key.toJS));
+
+  @override
+  Future<void> deleteImage(String key) =>
+      _change((store) => store.delete(key.toJS));
 
   @override
   Future<void> deleteImages() => _change((store) => store.clear());

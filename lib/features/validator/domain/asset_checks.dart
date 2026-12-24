@@ -2,6 +2,8 @@ import '../../../core/store_limits.dart';
 import '../../checklist/domain/listing_items.dart';
 import '../../project/domain/image_facts.dart';
 import '../../project/domain/project.dart';
+import '../../project/domain/screenshots.dart';
+import '../../screenshots/domain/screenshot_rules.dart';
 import 'image_rules.dart';
 
 /// One row of the validator. [fix] is null when it passes.
@@ -55,15 +57,36 @@ List<AssetCheck> assetChecks(Store store, Project project) {
     );
   }
 
-  // shortcut: always missing until the screenshot studio arrives in phase 5.
-  AssetCheck screenshots(String asset, int least) =>
-      (asset: asset, store: store, found: 'None', fix: 'Add at least $least');
+  AssetCheck screenshots(String asset, ScreenshotSize size) {
+    final set = project.screenshots;
+    final ready = set.readyAt(size).length;
+    final exported = set.exportedAt(size);
+    final needed = size.neededBy(set);
+    return (
+      asset: asset,
+      store: store,
+      found: !needed
+          ? 'Not needed'
+          : exported > 0
+          ? '$exported at ${size.sizeText}'
+          : ready > 0
+          ? '$ready not exported yet'
+          : 'None',
+      fix: !needed || exported >= size.least
+          ? null
+          : ready >= size.least
+          ? 'Export them in the screenshot studio'
+          : size == ScreenshotSize.ipad
+          ? 'Add at least ${size.least}, or say that the app is for iPhone only'
+          : 'Add at least ${size.least}',
+    );
+  }
 
   return switch (store) {
     Store.googlePlay => [
       image('Feature graphic', ImageKind.featureGraphic),
       image('Store icon', ImageKind.playIcon),
-      screenshots('Phone screenshots', PlayLimits.minPhoneScreenshots.value),
+      screenshots('Phone screenshots', ScreenshotSize.playPhone),
       text('App name', project.name, PlayLimits.appName.value),
       text(
         'Short description',
@@ -80,10 +103,8 @@ List<AssetCheck> assetChecks(Store store, Project project) {
     ],
     Store.appStore => [
       image('Store icon', ImageKind.appStoreIcon),
-      screenshots(
-        'iPhone 6.9 inch screenshots',
-        AppStoreLimits.minScreenshots.value,
-      ),
+      screenshots('iPhone 6.9 inch screenshots', ScreenshotSize.iphone),
+      screenshots('iPad 13 inch screenshots', ScreenshotSize.ipad),
       text('App name', project.name, AppStoreLimits.appName.value),
       text('Subtitle', project.subtitle, AppStoreLimits.subtitle.value),
       text(

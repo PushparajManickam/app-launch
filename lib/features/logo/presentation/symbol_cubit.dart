@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/browser/browser.dart';
-import '../../validator/data/image_inspector.dart';
+import '../../../core/images/images.dart';
 
 /// The uploaded symbol, or null while the app uses its initials.
 class SymbolCubit extends Cubit<ui.Image?> {
@@ -31,7 +31,10 @@ class SymbolCubit extends Cubit<ui.Image?> {
   }
 
   Future<void> clear() async {
-    await _browser.deleteImages();
-    emit(null);
+    await _browser.deleteImage(_key);
+    forget();
   }
+
+  /// For a picture that was deleted together with the project.
+  void forget() => emit(null);
 }

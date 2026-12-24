@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/check_tile.dart';
 import '../../../core/widgets/heading.dart';
 import '../../../core/widgets/progress_cell.dart';
+import '../../../core/widgets/section.dart';
 import '../../dashboard/domain/readiness.dart';
 import '../../project/domain/project.dart';
 import '../../project/presentation/save_project.dart';
@@ -29,43 +30,30 @@ class ChecklistPage extends StatelessWidget {
     },
     content: (project, store) {
       final items = listingItems(store, project);
-      return LayoutBuilder(
-        builder: (context, box) {
-          final list = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ListingFields(key: ValueKey(store), store: store),
-              const SizedBox(height: 20),
-              for (final item in items)
-                CheckTile(
-                  title: item.title,
-                  subtitle: item.problem ?? item.help,
-                  value: item.isDone(project),
-                  onChanged: item.problem != null
-                      ? null
-                      : () => context.saveProject(project.toggled(item.id)),
-                ),
-            ],
-          );
-          final summary = _Summary(
-            items: items,
-            done: [for (final item in items) item.isDone(project)],
-          );
-          return box.maxWidth < 648
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 32,
-                  children: [list, summary],
-                )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 48,
-                  children: [
-                    Expanded(flex: 3, child: list),
-                    Expanded(flex: 2, child: summary),
-                  ],
-                );
-        },
+      return TwoColumns(
+        stackBelow: 648,
+        gap: 48,
+        stackedGap: 32,
+        first: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListingFields(key: ValueKey(store), store: store),
+            const SizedBox(height: 20),
+            for (final item in items)
+              CheckTile(
+                title: item.title,
+                subtitle: item.problem ?? item.help,
+                value: item.isDone(project),
+                onChanged: item.problem != null
+                    ? null
+                    : () => context.saveProject(project.toggled(item.id)),
+              ),
+          ],
+        ),
+        second: _Summary(
+          items: items,
+          done: [for (final item in items) item.isDone(project)],
+        ),
       );
     },
   );

@@ -12,22 +12,30 @@ extension SaveProject on BuildContext {
   }
 
   /// Saves [project], or tells the user why it could not and returns false.
-  Future<bool> saveProject(Project project) async {
-    try {
-      await read<ProjectCubit>().save(project);
-      return true;
-    } on Object {
-      if (mounted) {
-        ScaffoldMessenger.of(this).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'The project could not be saved. Allow this site to store data '
-              'in your browser, then try again.',
-            ),
+  Future<bool> saveProject(Project project) =>
+      saveOrTell(read(), ScaffoldMessenger.of(this), project);
+}
+
+/// The same for work that goes on after its page has closed.
+Future<bool> saveOrTell(
+  ProjectCubit cubit,
+  ScaffoldMessengerState messenger,
+  Project project,
+) async {
+  try {
+    await cubit.save(project);
+    return true;
+  } on Object {
+    if (messenger.mounted) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'The project could not be saved. Allow this site to store data '
+            'in your browser, then try again.',
           ),
-        );
-      }
-      return false;
+        ),
+      );
     }
+    return false;
   }
 }

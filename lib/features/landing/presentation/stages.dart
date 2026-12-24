@@ -5,7 +5,9 @@ import '../../../core/widgets/heading.dart';
 
 /// Brand, Build, Validate, Publish.
 class Stages extends StatelessWidget {
-  const Stages({super.key});
+  const Stages({super.key, required this.title});
+
+  final FocusNode title;
 
   @override
   Widget build(BuildContext context) {
@@ -49,12 +51,16 @@ class Stages extends StatelessWidget {
           child: Heading(
             'Four stages, and you always know which one you are in',
             level: 2,
+            focusNode: title,
             style: t.heading(context.fluid(0.034, 32, 46), height: 1.08),
           ),
         ),
         LayoutBuilder(
           builder: (context, box) {
-            final columns = (box.maxWidth / 230).floor().clamp(1, 4);
+            final columns = (box.maxWidth / context.scaled(230)).floor().clamp(
+              1,
+              4,
+            );
             return Wrap(
               runSpacing: 40,
               children: [
@@ -87,8 +93,8 @@ class _Stage extends StatelessWidget {
         Row(
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: context.scaled(48),
+              height: context.scaled(48),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: chip,
@@ -96,7 +102,6 @@ class _Stage extends StatelessWidget {
               ),
               child: Text(
                 '$number',
-                textScaler: TextScaler.noScaling,
                 style: context.tokens.heading(22, color: onChip),
               ),
             ),

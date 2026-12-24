@@ -1,6 +1,6 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
+import '../../../core/images/images.dart';
 import '../../project/domain/image_facts.dart';
 
 /// Null if [bytes] are not a PNG or JPEG image that opens.
@@ -21,13 +21,6 @@ Future<ImageFacts?> inspectImage(Uint8List bytes) async {
   } on Object {
     return null;
   }
-}
-
-Future<ui.Image> decodeImage(Uint8List bytes) async {
-  final codec = await ui.instantiateImageCodec(bytes);
-  final frame = await codec.getNextFrame();
-  codec.dispose();
-  return frame.image;
 }
 
 bool _startsWith(Uint8List bytes, List<int> start) =>

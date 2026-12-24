@@ -30,8 +30,9 @@ class SetupPage extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(side, 32, side, 48),
             child: const _Form(),
           );
-          if (box.maxWidth < 680) {
+          if (box.maxWidth < context.scaled(680)) {
             return SingleChildScrollView(
+              primary: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [form, const PreviewPanel()],
@@ -41,7 +42,10 @@ class SetupPage extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(flex: 3, child: SingleChildScrollView(child: form)),
+              Expanded(
+                flex: 3,
+                child: SingleChildScrollView(primary: true, child: form),
+              ),
               const Expanded(flex: 2, child: PreviewPanel()),
             ],
           );
@@ -125,9 +129,8 @@ class _StepIntro extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        Heading(
+        PageHeading(
           title,
-          level: 1,
           style: context.tokens.heading(
             context.fluid(0.036, 34, 50),
             weight: FontWeight.w700,
