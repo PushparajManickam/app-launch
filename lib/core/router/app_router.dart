@@ -1,10 +1,16 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/checklist/presentation/checklist_page.dart';
+import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/landing/presentation/landing_page.dart';
-import '../../features/project/presentation/overview_page.dart';
+import '../../features/project/domain/project.dart';
+import '../../features/project/presentation/coming_soon_page.dart';
 import '../../features/project/presentation/project_cubit.dart';
+import '../../features/project/presentation/store_cubit.dart';
+import '../../features/release/presentation/release_page.dart';
 import '../../features/setup/presentation/setup_page.dart';
-import '../widgets/coming_soon_page.dart';
+
 import '../widgets/not_found_page.dart';
 
 abstract final class Routes {
@@ -33,23 +39,44 @@ GoRouter createRouter(String initialLocation, ProjectCubit project) => GoRouter(
       path: Routes.setup,
       pageBuilder: (_, _) => const NoTransitionPage(child: SetupPage()),
     ),
-    GoRoute(
-      path: Routes.overview,
-      pageBuilder: (_, _) => const NoTransitionPage(child: OverviewPage()),
-    ),
-    // Each entry goes when its screen is built.
-    for (final (path, name) in const [
-      (Routes.logo, 'Logo studio'),
-      (Routes.screenshots, 'Screenshot studio'),
-      (Routes.validator, 'Asset validator'),
-      (Routes.release, 'Release guide'),
-      (Routes.checklist, 'Publishing checklist'),
-    ])
-      GoRoute(
-        path: path,
-        pageBuilder: (_, _) =>
-            NoTransitionPage(child: ComingSoonPage(name: name)),
+    ShellRoute(
+      pageBuilder: (_, _, child) => NoTransitionPage(
+        child: BlocProvider(
+          create: (_) => StoreCubit(
+            Store.values.firstWhere(project.state!.stores.contains),
+          ),
+          child: child,
+        ),
       ),
+      routes: [
+        GoRoute(
+          path: Routes.overview,
+          pageBuilder: (_, _) => const NoTransitionPage(child: DashboardPage()),
+        ),
+        GoRoute(
+          path: Routes.release,
+          pageBuilder: (_, state) => NoTransitionPage(
+            child: ReleasePage(openStep: state.uri.queryParameters['step']),
+          ),
+        ),
+        GoRoute(
+          path: Routes.checklist,
+          pageBuilder: (_, _) => const NoTransitionPage(child: ChecklistPage()),
+        ),
+        // Each entry goes when its screen is built.
+        for (final (path, name) in const [
+          (Routes.logo, 'Logo studio'),
+          (Routes.screenshots, 'Screenshot studio'),
+          (Routes.validator, 'Asset validator'),
+        ])
+          GoRoute(
+            path: path,
+            pageBuilder: (_, _) => NoTransitionPage(
+              child: ComingSoonPage(route: path, name: name),
+            ),
+          ),
+      ],
+    ),
   ],
   errorPageBuilder: (_, _) => const NoTransitionPage(child: NotFoundPage()),
 );

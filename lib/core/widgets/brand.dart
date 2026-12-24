@@ -22,7 +22,7 @@ class Brand extends StatelessWidget {
           size: const Size.square(32),
           painter: BrandMarkPainter(context.tokens),
         ),
-        const Text('AppLaunch'),
+        const Flexible(child: Text('AppLaunch')),
       ],
     ),
   );

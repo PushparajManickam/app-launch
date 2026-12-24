@@ -7,10 +7,12 @@ import '../../../core/router/app_router.dart';
 import '../../../core/store_limits.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/brand.dart';
+import '../../../core/widgets/check_tile.dart';
 import '../../../core/widgets/heading.dart';
+import '../../../core/widgets/labelled_field.dart';
 import '../../project/domain/project.dart';
 import '../../project/presentation/project_cubit.dart';
-import 'check_tile.dart';
+import '../../project/presentation/save_project.dart';
 import 'preview_panel.dart';
 import 'setup_cubit.dart';
 
@@ -176,7 +178,7 @@ class _NameStepState extends State<_NameStep> {
           'You can change the name later. The package ID is permanent once '
               'you publish.',
         ),
-        _Field(
+        LabelledField(
           label: 'App name',
           controller: _name,
           onChanged: _cubit.setName,
@@ -184,7 +186,7 @@ class _NameStepState extends State<_NameStep> {
           help: '${state.name.characters.length} of $limit characters',
         ),
         const SizedBox(height: 28),
-        _Field(
+        LabelledField(
           label: 'Package ID',
           controller: _id,
           onChanged: _cubit.setPackageId,
@@ -200,53 +202,6 @@ class _NameStepState extends State<_NameStep> {
       ],
     );
   }
-}
-
-class _Field extends StatelessWidget {
-  const _Field({
-    required this.label,
-    required this.controller,
-    required this.onChanged,
-    required this.help,
-    this.error,
-    this.formatters,
-    this.keyboardType,
-  });
-
-  final String label;
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final String help;
-  final String? error;
-  final List<TextInputFormatter>? formatters;
-  final TextInputType? keyboardType;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 8,
-    children: [
-      ExcludeSemantics(
-        child: Text(
-          label,
-          style: context.text.bodyLarge!.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ),
-      Semantics(
-        label: label,
-        child: TextField(
-          controller: controller,
-          onChanged: onChanged,
-          inputFormatters: formatters,
-          keyboardType: keyboardType,
-          autocorrect: false,
-          enableSuggestions: false,
-          style: context.text.bodyLarge!.copyWith(fontSize: 19, height: 1.2),
-          decoration: InputDecoration(helperText: help, errorText: error),
-        ),
-      ),
-    ],
-  );
 }
 
 class _StoresStep extends StatelessWidget {
@@ -277,6 +232,7 @@ class _StoresStep extends StatelessWidget {
             child: CheckTile(
               title: store.label,
               subtitle: needs,
+              card: true,
               value: cubit.state.stores.contains(store),
               onChanged: () => cubit.toggleStore(store),
             ),
@@ -351,19 +307,8 @@ class _Actions extends StatelessWidget {
   }
 
   Future<void> _save(BuildContext context, Project project) async {
-    try {
-      await context.read<ProjectCubit>().save(project);
-      if (context.mounted) context.go(Routes.overview);
-    } on Object {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'The project could not be saved. Allow this site to store data in '
-            'your browser, then try again.',
-          ),
-        ),
-      );
+    if (await context.saveProject(project) && context.mounted) {
+      context.go(Routes.overview);
     }
   }
 }

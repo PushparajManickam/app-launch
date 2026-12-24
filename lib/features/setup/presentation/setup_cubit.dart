@@ -44,17 +44,18 @@ class SetupState {
 
 class SetupCubit extends Cubit<SetupState> {
   /// Starts from [saved] when the user comes back to edit.
-  SetupCubit(Project? saved)
-    : super(
-        saved == null
-            ? const SetupState()
-            : SetupState(
-                name: saved.name,
-                packageId: saved.packageId,
-                stores: saved.stores,
-                ready: saved.ready,
-              ),
-      );
+  SetupCubit(this._saved) : super(_initial(_saved));
+
+  final Project? _saved;
+
+  static SetupState _initial(Project? saved) => saved == null
+      ? const SetupState()
+      : SetupState(
+          name: saved.name,
+          packageId: saved.packageId,
+          stores: saved.stores,
+          ready: saved.ready,
+        );
 
   void setName(String name) => emit(state.copyWith(name: name));
 
@@ -76,12 +77,20 @@ class SetupCubit extends Cubit<SetupState> {
     if (state.step > 0) emit(state.copyWith(step: state.step - 1));
   }
 
-  Project get project => Project(
-    name: state.name.trim(),
-    packageId: state.packageId,
-    stores: state.stores,
-    ready: state.ready,
-  );
+  /// Editing keeps the listing text and progress already saved.
+  Project get project =>
+      (_saved ??
+              Project(
+                name: state.name,
+                packageId: state.packageId,
+                stores: state.stores,
+              ))
+          .copyWith(
+            name: state.name.trim(),
+            packageId: state.packageId,
+            stores: state.stores,
+            ready: state.ready,
+          );
 
   static Set<T> _toggled<T>(Set<T> set, T item) =>
       set.contains(item) ? set.difference({item}) : {...set, item};

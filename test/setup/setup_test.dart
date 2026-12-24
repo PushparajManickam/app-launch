@@ -6,7 +6,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 
+const emptyListing = {
+  'shortDescription': '',
+  'subtitle': '',
+  'keywords': '',
+  'done': <String>[],
+};
+
 void main() {
+  test('editing keeps the listing text and progress', () {
+    final saved = sample.copyWith(keywords: 'kolam', done: {'ios.age'});
+    final edited = (SetupCubit(saved)..setName('Kolam')).project;
+    expect(edited.toJson(), {...saved.toJson(), 'name': 'Kolam'});
+  });
+
   test('Continue waits for each step to be valid', () {
     final cubit = SetupCubit(null)..next();
     expect(cubit.state.step, 0);
@@ -36,6 +49,7 @@ void main() {
 
     cubit.toggleReady(Ready.icon);
     expect(cubit.project.toJson(), {
+      ...emptyListing,
       'name': 'Kolam Daily',
       'packageId': 'com.example.kolamdaily',
       'stores': ['appStore'],
@@ -76,8 +90,9 @@ void main() {
     await tapText(tester, 'Screenshots');
     await tapText(tester, 'Create project');
 
-    expect(find.text('Kolam Daily'), findsOneWidget);
+    expect(find.text('24 checks left for Google Play'), findsOneWidget);
     expect(project.state!.toJson(), {
+      ...emptyListing,
       'name': 'Kolam Daily',
       'packageId': 'com.kolam.daily',
       'stores': ['googlePlay'],
