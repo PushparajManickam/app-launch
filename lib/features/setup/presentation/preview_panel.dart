@@ -27,6 +27,7 @@ class PreviewPanel extends StatelessWidget {
         color: t.lavender,
         child: Center(
           child: SingleChildScrollView(
+            primary: false,
             padding: EdgeInsets.symmetric(
               vertical: 48,
               horizontal: context.fluid(0.04, 20, 64),

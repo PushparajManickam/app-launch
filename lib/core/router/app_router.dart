@@ -1,18 +1,22 @@
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../features/checklist/presentation/checklist_page.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/landing/presentation/landing_page.dart';
 import '../../features/logo/presentation/logo_page.dart';
 import '../../features/project/domain/project.dart';
-import '../../features/project/presentation/coming_soon_page.dart';
 import '../../features/project/presentation/project_cubit.dart';
 import '../../features/project/presentation/store_cubit.dart';
 import '../../features/release/presentation/release_page.dart';
+import '../../features/screenshots/presentation/screenshots_page.dart';
 import '../../features/setup/presentation/setup_page.dart';
 import '../../features/validator/presentation/validator_page.dart';
+import '../theme/app_theme.dart';
 import '../widgets/not_found_page.dart';
+import '../widgets/section.dart';
 
 abstract final class Routes {
   static const landing = '/';
@@ -34,11 +38,17 @@ GoRouter createRouter(String initialLocation, ProjectCubit project) => GoRouter(
   routes: [
     GoRoute(
       path: Routes.landing,
-      pageBuilder: (_, _) => const NoTransitionPage(child: LandingPage()),
+      pageBuilder: (_, _) => _page(
+        null,
+        const Section(role: SemanticsRole.main, child: LandingPage()),
+      ),
     ),
     GoRoute(
       path: Routes.setup,
-      pageBuilder: (_, _) => const NoTransitionPage(child: SetupPage()),
+      pageBuilder: (_, _) => _page(
+        'Set up your app',
+        const Section(role: SemanticsRole.main, child: SetupPage()),
+      ),
     ),
     ShellRoute(
       pageBuilder: (_, _, child) => NoTransitionPage(
@@ -52,37 +62,51 @@ GoRouter createRouter(String initialLocation, ProjectCubit project) => GoRouter(
       routes: [
         GoRoute(
           path: Routes.overview,
-          pageBuilder: (_, _) => const NoTransitionPage(child: DashboardPage()),
+          pageBuilder: (_, _) => _page('Overview', const DashboardPage()),
         ),
         GoRoute(
           path: Routes.release,
-          pageBuilder: (_, state) => NoTransitionPage(
-            child: ReleasePage(openStep: state.uri.queryParameters['step']),
+          pageBuilder: (_, state) => _page(
+            'Release guide',
+            ReleasePage(openStep: state.uri.queryParameters['step']),
           ),
         ),
         GoRoute(
           path: Routes.checklist,
-          pageBuilder: (_, _) => const NoTransitionPage(child: ChecklistPage()),
+          pageBuilder: (_, _) =>
+              _page('Publishing checklist', const ChecklistPage()),
         ),
         GoRoute(
           path: Routes.logo,
-          pageBuilder: (_, _) => const NoTransitionPage(child: LogoPage()),
+          pageBuilder: (_, _) => _page('Logo studio', const LogoPage()),
         ),
         GoRoute(
           path: Routes.validator,
-          pageBuilder: (_, _) => const NoTransitionPage(child: ValidatorPage()),
+          pageBuilder: (_, _) => _page('Validator', const ValidatorPage()),
         ),
         GoRoute(
           path: Routes.screenshots,
-          pageBuilder: (_, _) => const NoTransitionPage(
-            child: ComingSoonPage(
-              route: Routes.screenshots,
-              name: 'Screenshot studio',
-            ),
+          pageBuilder: (_, state) => _page(
+            'Screenshot studio',
+            ScreenshotsPage(openSize: state.uri.queryParameters['size']),
           ),
         ),
       ],
     ),
   ],
-  errorPageBuilder: (_, _) => const NoTransitionPage(child: NotFoundPage()),
+  errorPageBuilder: (_, _) => _page(
+    'Page not found',
+    const Section(role: SemanticsRole.main, child: NotFoundPage()),
+  ),
+);
+
+/// Opens without an animation, and puts its [name] in the browser tab.
+NoTransitionPage<void> _page(String? name, Widget child) => NoTransitionPage(
+  child: Builder(
+    builder: (context) => Title(
+      title: [?name, 'AppLaunch'].join(' | '),
+      color: context.tokens.violet,
+      child: child,
+    ),
+  ),
 );

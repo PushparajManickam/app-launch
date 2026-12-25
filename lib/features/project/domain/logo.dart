@@ -1,32 +1,22 @@
-enum LogoBackground {
-  violet('Violet'),
-  lavender('Lavender'),
-  white('White'),
-  night('Night'),
-  lilac('Lilac');
-
-  const LogoBackground(this.label);
-
-  final String label;
-}
+import 'backdrop.dart';
 
 /// The saved choices from the logo studio.
 class Logo {
   const Logo({
-    this.background = LogoBackground.violet,
+    this.background = Backdrop.violet,
     this.size = 100,
     this.hasSymbol = false,
     this.exportedAs = '',
   });
 
   factory Logo.fromJson(Map<String, dynamic> json) => Logo(
-    background: LogoBackground.values.byName(json['background'] as String),
+    background: Backdrop.values.byName(json['background'] as String),
     size: json['size'] as int,
     hasSymbol: json['hasSymbol'] as bool,
     exportedAs: json['exportedAs'] as String,
   );
 
-  final LogoBackground background;
+  final Backdrop background;
 
   /// Percent. At 100 the symbol's box is as wide as Android's safe zone.
   final int size;
@@ -38,7 +28,7 @@ class Logo {
   final String exportedAs;
 
   Logo copyWith({
-    LogoBackground? background,
+    Backdrop? background,
     int? size,
     bool? hasSymbol,
     String? exportedAs,

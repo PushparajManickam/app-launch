@@ -1,5 +1,6 @@
 import 'package:app_launch/core/router/app_router.dart';
 import 'package:app_launch/features/logo/presentation/app_icon.dart';
+import 'package:app_launch/features/project/domain/backdrop.dart';
 import 'package:app_launch/features/project/domain/logo.dart';
 import 'package:app_launch/features/project/domain/project.dart';
 import 'package:app_launch/features/setup/presentation/setup_cubit.dart';
@@ -20,6 +21,15 @@ const emptyListing = {
     'exportedAs': '',
   },
   'images': <String, Object>{},
+  'screenshots': {
+    'shots': [
+      {'background': 'violet', 'caption': '', 'captures': <String, String>{}},
+      {'background': 'lavender', 'caption': '', 'captures': <String, String>{}},
+      {'background': 'night', 'caption': '', 'captures': <String, String>{}},
+    ],
+    'exportedAs': <String, String>{},
+    'iphoneOnly': false,
+  },
 };
 
 void main() {
@@ -76,12 +86,10 @@ void main() {
     await openApp(
       tester,
       Routes.setup,
-      saved: sample.copyWith(
-        logo: const Logo(background: LogoBackground.night),
-      ),
+      saved: sample.copyWith(logo: const Logo(background: Backdrop.night)),
     );
     final icon = tester.widget<AppIcon>(find.byType(AppIcon));
-    expect(icon.project.logo.background, LogoBackground.night);
+    expect(icon.project.logo.background, Backdrop.night);
   });
 
   testWidgets('setup creates, edits and deletes a project', (tester) async {

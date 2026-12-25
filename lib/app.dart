@@ -8,6 +8,17 @@ import 'core/theme/app_theme.dart';
 import 'features/logo/presentation/symbol_cubit.dart';
 import 'features/project/presentation/project_cubit.dart';
 
+/// Reading order, except for parts with an order of their own.
+final _tabOrder = OrderedTraversalPolicy(
+  requestFocusCallback: (node, {alignment, alignmentPolicy, duration, curve}) {
+    node.requestFocus();
+    // Scrolls until the ring around the control shows too.
+    node.context!.findRenderObject()!.showOnScreen(
+      rect: (Offset.zero & node.size).inflate(12),
+    );
+  },
+);
+
 class AppLaunch extends StatefulWidget {
   const AppLaunch({
     super.key,
@@ -50,6 +61,8 @@ class _AppLaunchState extends State<AppLaunch> {
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       routerConfig: _router,
+      builder: (_, page) =>
+          FocusTraversalGroup(policy: _tabOrder, child: page!),
     ),
   );
 }

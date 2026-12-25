@@ -1,7 +1,7 @@
 import 'package:app_launch/core/router/app_router.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 
@@ -44,6 +44,10 @@ void main() {
           meetsGuideline(const _ControlSize()),
           reason: '$route at $width',
         );
+        // The guideline only knows controls that can be tapped.
+        for (final slider in find.byType(Slider).evaluate()) {
+          expect(slider.size!.height, greaterThanOrEqualTo(44));
+        }
         await tester.pumpWidget(const SizedBox());
       }
     }
@@ -66,6 +70,35 @@ void main() {
     expect(find.text('Page not found'), findsOneWidget);
     await tapText(tester, 'Go to the home page');
     expect(find.textContaining('Your app works'), findsOneWidget);
+  });
+
+  testWidgets('the studios show their status beside the export button', (
+    tester,
+  ) async {
+    for (final (route, action) in [
+      (Routes.logo, 'Export icon set'),
+      (Routes.screenshots, 'Export screenshots'),
+    ]) {
+      await openApp(tester, route, saved: sample);
+      final status = find.text('Not exported yet');
+      final button = find.widgetWithText(FilledButton, action);
+      expect(
+        tester.getCenter(status).dy,
+        moreOrLessEquals(tester.getCenter(button).dy, epsilon: 1),
+      );
+      expect(
+        tester.getTopLeft(button).dx - tester.getTopRight(status).dx,
+        moreOrLessEquals(18, epsilon: 1),
+      );
+      await tester.pumpWidget(const SizedBox());
+
+      await openApp(tester, route, saved: sample, width: 390);
+      expect(
+        tester.getBottomLeft(status).dy,
+        lessThan(tester.getTopLeft(button).dy),
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('landing menu scrolls to its section', (tester) async {

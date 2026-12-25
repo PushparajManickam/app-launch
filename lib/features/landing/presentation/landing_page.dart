@@ -18,24 +18,42 @@ class LandingPage extends StatefulWidget {
   State<LandingPage> createState() => _LandingPageState();
 }
 
-class _LandingPageState extends State<LandingPage> {
-  final _stages = GlobalKey();
-  final _tools = GlobalKey();
-  final _specs = GlobalKey();
+/// A part of the page that the header links to.
+class _Part {
+  final band = GlobalKey();
+  final title = FocusNode();
+}
 
-  Future<void> _scrollTo(GlobalKey section) => Scrollable.ensureVisible(
-    section.currentContext!,
-    duration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 350),
-    curve: Curves.easeOut,
-  );
+class _LandingPageState extends State<LandingPage> {
+  final _stages = _Part();
+  final _tools = _Part();
+  final _specs = _Part();
+
+  @override
+  void dispose() {
+    for (final part in [_stages, _tools, _specs]) {
+      part.title.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _goTo(_Part part) {
+    part.title.requestFocus();
+    return Scrollable.ensureVisible(
+      part.band.currentContext!,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Scaffold(
       body: SingleChildScrollView(
+        primary: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -44,9 +62,9 @@ class _LandingPageState extends State<LandingPage> {
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: _Header(
                 sections: [
-                  ('How it works', () => _scrollTo(_stages)),
-                  ('Tools', () => _scrollTo(_tools)),
-                  ('Store specs', () => _scrollTo(_specs)),
+                  ('How it works', () => _goTo(_stages)),
+                  ('Tools', () => _goTo(_tools)),
+                  ('Store specs', () => _goTo(_specs)),
                 ],
               ),
             ),
@@ -55,13 +73,19 @@ class _LandingPageState extends State<LandingPage> {
               padding: const EdgeInsets.only(top: 48, bottom: 88),
               child: const _Hero(),
             ),
-            _Band(key: _stages, child: const Stages()),
             _Band(
-              key: _tools,
-              color: t.lavenderPale,
-              child: const ToolPreviews(),
+              key: _stages.band,
+              child: Stages(title: _stages.title),
             ),
-            _Band(key: _specs, child: const SpecTable()),
+            _Band(
+              key: _tools.band,
+              color: t.lavenderPale,
+              child: ToolPreviews(title: _tools.title),
+            ),
+            _Band(
+              key: _specs.band,
+              child: SpecTable(title: _specs.title),
+            ),
             const _Band(
               padding: EdgeInsets.only(bottom: 72),
               child: _ClosingBanner(),
@@ -147,7 +171,7 @@ class _Header extends StatelessWidget {
       child: const Text('Open dashboard'),
     );
     return LayoutBuilder(
-      builder: (context, box) => box.maxWidth < 760
+      builder: (context, box) => box.maxWidth < context.scaled(760)
           ? Wrap(
               spacing: 32,
               runSpacing: 12,
@@ -178,9 +202,8 @@ class _Hero extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 28,
       children: [
-        Heading(
+        PageHeading(
           'Your app works. Now get it in the stores.',
-          level: 1,
           style: t.heading(
             context.fluid(0.054, 44, 78),
             weight: FontWeight.w700,
@@ -223,7 +246,7 @@ class _Hero extends StatelessWidget {
     );
     const art = Center(child: HeroArt());
     return LayoutBuilder(
-      builder: (context, box) => box.maxWidth < 736
+      builder: (context, box) => box.maxWidth < context.scaled(736)
           ? Column(spacing: 56, children: [words, art])
           : Row(
               spacing: 56,
@@ -253,7 +276,7 @@ class _ClosingBanner extends StatelessWidget {
     );
     final button = FilledButton(
       onPressed: () => context.go(Routes.setup),
-      style: t.lightButton,
+      style: t.lightButton.copyWith(shape: t.controlShape(line: t.surface)),
       child: const Text('Set up your first app'),
     );
     return Container(
@@ -263,7 +286,7 @@ class _ClosingBanner extends StatelessWidget {
       ),
       padding: EdgeInsets.all(context.fluid(0.05, 36, 72)),
       child: LayoutBuilder(
-        builder: (context, box) => box.maxWidth < 620
+        builder: (context, box) => box.maxWidth < context.scaled(620)
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 28,
@@ -307,7 +330,7 @@ class _Footer extends StatelessWidget {
       ),
     ];
     return LayoutBuilder(
-      builder: (context, box) => box.maxWidth < 760
+      builder: (context, box) => box.maxWidth < context.scaled(760)
           ? Wrap(spacing: 28, runSpacing: 8, children: [about, ...links])
           : Row(
               spacing: 28,

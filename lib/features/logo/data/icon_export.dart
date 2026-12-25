@@ -1,9 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:archive/archive.dart';
-import 'package:image/image.dart' as img;
-
+import '../../../core/images/images.dart';
 import '../../../core/store_limits.dart';
 import '../presentation/logo_art.dart';
 
@@ -16,7 +14,10 @@ abstract final class IconFiles {
 }
 
 /// The five PNG files of the icon set, by file name.
-Future<Map<String, Uint8List>> drawIconFiles(LogoArt art) async {
+Future<Map<String, Uint8List>> drawIconFiles(
+  LogoArt art,
+  Future<Uint8List> Function(Uint8List bytes) deflate,
+) async {
   // The symbol's box at 100% is as wide as the safe zone.
   final share = AdaptiveIcon.safeZone.value * art.size / 100;
 
@@ -44,9 +45,9 @@ Future<Map<String, Uint8List>> drawIconFiles(LogoArt art) async {
     }
   });
 
-  Future<Uint8List> png(Future<Image> drawing) async {
+  Future<Uint8List> png(Future<Image> drawing, {bool opaque = false}) async {
     final image = await drawing;
-    final bytes = await pngOf(image);
+    final bytes = await (opaque ? opaquePngOf(image, deflate) : pngOf(image));
     image.dispose();
     return bytes;
   }
@@ -58,8 +59,9 @@ Future<Map<String, Uint8List>> drawIconFiles(LogoArt art) async {
     IconFiles.googlePlay: await png(
       draw(PlayLimits.icon.value.width, visible, background: true),
     ),
-    IconFiles.appStore: await _pngWithoutAlpha(
-      await draw(AppStoreLimits.icon.value.width, visible, background: true),
+    IconFiles.appStore: await png(
+      draw(AppStoreLimits.icon.value.width, visible, background: true),
+      opaque: true,
     ),
     IconFiles.foreground: await png(draw(AdaptiveIcon.pixels, layer)),
     IconFiles.background: await png(
@@ -69,27 +71,4 @@ Future<Map<String, Uint8List>> drawIconFiles(LogoArt art) async {
       draw(AdaptiveIcon.pixels, layer, silhouette: art.tokens.ink),
     ),
   };
-}
-
-/// Flutter always writes an alpha channel, which the App Store rejects.
-Future<Uint8List> _pngWithoutAlpha(Image image) async {
-  final pixels = (await image.toByteData())!;
-  final bytes = img.encodePng(
-    img.Image.fromBytes(
-      width: image.width,
-      height: image.height,
-      bytes: pixels.buffer,
-      numChannels: 4,
-    ).convert(numChannels: 3),
-  );
-  image.dispose();
-  return bytes;
-}
-
-Uint8List zipFiles(Map<String, Uint8List> files) {
-  final archive = Archive();
-  for (final MapEntry(key: name, value: bytes) in files.entries) {
-    archive.add(ArchiveFile.bytes(name, bytes));
-  }
-  return ZipEncoder().encodeBytes(archive);
 }

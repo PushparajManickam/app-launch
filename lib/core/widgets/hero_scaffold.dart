@@ -22,6 +22,7 @@ class HeroScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: context.tokens.lavender,
       body: SingleChildScrollView(
+        primary: true,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1240),
@@ -36,9 +37,8 @@ class HeroScaffold extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 760),
-                      child: Heading(
+                      child: PageHeading(
                         headline,
-                        level: 1,
                         style: context.tokens.heading(
                           context.fluid(0.054, 44, 78),
                           weight: FontWeight.w700,

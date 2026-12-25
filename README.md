@@ -4,7 +4,38 @@ AppLaunch takes a beginner from "my app works" to "my app is in the stores": ico
 
 Live site: https://pushparajmanickam.github.io/app-launch/
 
-This version is being built in phases. Everything works except the screenshot studio, which is still a placeholder, so the dashboard cannot reach "ready" yet. One project and its symbol are saved in your browser.
+![The overview of a sample project: 10 checks left for Google Play, progress in four stages, the next three tasks and a preview of the listing](docs/overview.png)
+
+## What it does
+
+You answer three questions about your app. AppLaunch then counts what is still missing for each store and opens the right tool for each task.
+
+| Logo studio | Screenshot studio |
+| --- | --- |
+| ![The logo studio with a flower symbol, the safe zone drawn over it and buttons for the launcher crops](docs/logo-studio.png) | ![The screenshot studio with three captioned screenshots and buttons for the store sizes](docs/screenshot-studio.png) |
+| Shows your icon under each launcher's crop. Exports the five icon files that the stores and Android need. | Puts a caption and a background around your captures. Exports PNG files at exactly 1080 × 1920, 1320 × 2868 or 2064 × 2752 pixels. |
+
+| Validator | Release guide |
+| --- | --- |
+| ![The validator with a table of assets, what was found and whether each one passed](docs/validator.png) | ![The release guide with the step "Create an upload key" open and a command to copy](docs/release-guide.png) |
+| Checks images and texts against the limits of both stores and says how to fix each problem. | Leads from the version number to the first testers. Commands and values are ready to copy, with your app's name and ID filled in. Passwords stay placeholders. |
+
+| Publishing checklist | On a phone |
+| --- | --- |
+| ![The publishing checklist with fields for the listing texts and boxes to tick](docs/checklist.png) | ![The landing page, the overview and the screenshot studio on a phone](docs/phone.png) |
+| Lists the texts and forms that each store asks for, and counts the characters as you type. | Every page fits screens from 360 to 1440 pixels wide. |
+
+One project at a time. AppLaunch does not upload to the stores or build your app.
+
+## Your data stays in your browser
+
+The project is in local storage and its pictures are in IndexedDB, so a refresh loses nothing. **Delete project** on the overview removes both. There is no backend, login or analytics.
+
+The page loads nothing from other servers, with one exception. For text that the bundled fonts cannot show, such as Tamil or emoji, Flutter fetches a Noto font from Google Fonts.
+
+## Accessibility
+
+Every page works with the keyboard alone, names its controls for screen readers and shows where the focus is. Text can grow to 200%, controls are at least 44 pixels high, and scrolling animations stop when the system asks for less motion. The tests in `test/core/` check most of this on every page.
 
 ## Run it locally
 
@@ -32,9 +63,14 @@ To upgrade Flutter, change the version in both `pubspec.yaml` and `.fvmrc`.
 ## Where things are
 
 - `lib/core/`: theme, router, browser storage and shared widgets. Every colour and radius is in `lib/core/theme/app_theme.dart`. Every store limit is in `lib/core/store_limits.dart`, with a link to its official source.
+- `lib/core/images/`: draws and writes the exported PNG files. Flutter always adds an alpha channel, which the App Store rejects, so this writes its own.
 - `lib/features/<feature>/`: one folder per feature.
-- `package:image` writes the App Store icon without an alpha channel, which Flutter cannot do, `package:archive` makes the ZIP, and `package:web` reaches file pickers, downloads and IndexedDB.
+- `web/flutter_bootstrap.js`: starts the app with the CanvasKit copy from the build instead of the one on Google's server.
+- `test/`: the export tests decode every PNG with `package:image` and check its exact size.
+- `docs/`: the pictures in this file.
 - `assets/fonts/`: Gabarito, Albert Sans and Fira Code, each with its SIL Open Font License.
+
+`package:archive` makes the ZIP files, and `package:web` reaches file pickers, downloads and IndexedDB.
 
 ## Deployment
 

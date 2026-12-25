@@ -13,7 +13,7 @@ void main() {
     final project = await openApp(tester, Routes.overview, saved: sample);
     expect(find.text('23 checks left for Google Play'), findsOneWidget);
     await tapText(tester, 'App Store');
-    expect(find.text('25 checks left for the App Store'), findsOneWidget);
+    expect(find.text('26 checks left for the App Store'), findsOneWidget);
 
     await tester.tap(find.text('Show steps').at(1));
     await tester.pumpAndSettle();
@@ -26,7 +26,7 @@ void main() {
     expect(project.state!.done, {'ios.bundleId'});
 
     await tapText(tester, 'Overview');
-    expect(find.text('24 checks left for the App Store'), findsOneWidget);
+    expect(find.text('25 checks left for the App Store'), findsOneWidget);
   });
 
   testWidgets('copy puts the command on the clipboard', (tester) async {

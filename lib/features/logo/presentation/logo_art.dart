@@ -1,21 +1,21 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/images/images.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../project/domain/logo.dart';
+import '../../project/domain/backdrop.dart';
 import '../../project/domain/project.dart';
 
 (Color background, Color symbol) logoColours(
   AppTokens t,
-  LogoBackground background,
+  Backdrop background,
 ) => switch (background) {
-  LogoBackground.violet => (t.violet, t.surface),
-  LogoBackground.lavender => (t.lavenderStrong, t.ink),
-  LogoBackground.white => (t.surface, t.violet),
-  LogoBackground.night => (t.ink, t.surface),
-  LogoBackground.lilac => (t.lilac, t.surface),
+  Backdrop.violet => (t.violet, t.surface),
+  Backdrop.lavender => (t.lavenderStrong, t.ink),
+  Backdrop.white => (t.surface, t.violet),
+  Backdrop.night => (t.ink, t.surface),
+  Backdrop.lilac => (t.lilac, t.surface),
 };
 
 /// Draws the app's logo, on screen and in the exported files.
@@ -115,20 +115,3 @@ class LogoArt {
     return farthest / width;
   }
 }
-
-Future<ui.Image> drawImage(
-  int width,
-  int height,
-  void Function(Canvas canvas) paint,
-) async {
-  final recorder = ui.PictureRecorder();
-  paint(Canvas(recorder));
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(width, height);
-  picture.dispose();
-  return image;
-}
-
-Future<Uint8List> pngOf(ui.Image image) async =>
-    (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer
-        .asUint8List();

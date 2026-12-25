@@ -58,6 +58,8 @@ class SampleScreens extends StatelessWidget {
                       children: [
                         Text(
                           caption,
+                          // Part of a picture, so it keeps the picture's size.
+                          textScaler: TextScaler.noScaling,
                           style: t.heading(
                             context.fluid(0.017, 14, 23),
                             color: color,

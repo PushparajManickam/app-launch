@@ -6,11 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/heading.dart';
+import '../../../core/widgets/section.dart';
 import '../../../core/widgets/selectable.dart';
 import '../../project/domain/project.dart';
 import '../../project/presentation/save_project.dart';
 import '../../project/presentation/workspace_page.dart';
 import '../domain/release_steps.dart';
+
+/// The width that has room for the steps beside their instructions.
+const _stackBelow = 640.0;
 
 const _platforms = {Store.googlePlay: 'Android', Store.appStore: 'iOS'};
 
@@ -26,13 +30,22 @@ class ReleasePage extends StatefulWidget {
 
 class _ReleasePageState extends State<ReleasePage> {
   final _panel = GlobalKey();
+  final _panelTitle = FocusNode();
 
   /// Steps the user opened, by store.
   late final _opened = <Store, String>{};
 
   @override
+  void dispose() {
+    _panelTitle.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => WorkspacePage(
     route: Routes.release,
+    gap: 32,
+    switchName: 'Platform',
     storeLabels: _platforms,
     title: (_, _) => 'Build and sign the release',
     summary: (project, store) {
@@ -52,7 +65,7 @@ class _ReleasePageState extends State<ReleasePage> {
       _opened[store] = steps[open].id;
       return LayoutBuilder(
         builder: (context, box) {
-          final wide = box.maxWidth >= 640;
+          final stacked = box.maxWidth < context.scaled(_stackBelow);
           final list = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 4,
@@ -66,32 +79,27 @@ class _ReleasePageState extends State<ReleasePage> {
                   open: i == open,
                   onPressed: () {
                     setState(() => _opened[store] = step.id);
-                    if (!wide) unawaited(_showPanel());
+                    if (stacked) unawaited(_showPanel());
                   },
                 ),
             ],
           );
           final panel = _StepPanel(
             key: _panel,
+            title: _panelTitle,
             step: steps[open],
             done: project.done.contains(steps[open].id),
             onToggle: () =>
                 context.saveProject(project.toggled(steps[open].id)),
           );
-          return wide
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 40,
-                  children: [
-                    Expanded(flex: 2, child: list),
-                    Expanded(flex: 3, child: panel),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 32,
-                  children: [list, panel],
-                );
+          return TwoColumns(
+            stackBelow: _stackBelow,
+            gap: 40,
+            stackedGap: 32,
+            shares: (2, 3),
+            first: list,
+            second: panel,
+          );
         },
       );
     },
@@ -102,6 +110,7 @@ class _ReleasePageState extends State<ReleasePage> {
     await WidgetsBinding.instance.endOfFrame;
     final panel = _panel.currentContext;
     if (panel == null || !panel.mounted) return;
+    _panelTitle.requestFocus();
     await Scrollable.ensureVisible(
       panel,
       duration: MediaQuery.disableAnimationsOf(panel)
@@ -151,8 +160,8 @@ class _StepButton extends StatelessWidget {
           children: [
             ExcludeSemantics(
               child: Container(
-                width: 40,
-                height: 40,
+                width: context.scaled(40),
+                height: context.scaled(40),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: done ? t.violet : t.surface,
@@ -160,10 +169,13 @@ class _StepButton extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: done
-                    ? Icon(Icons.check, size: 22, color: t.surface)
+                    ? Icon(
+                        Icons.check,
+                        size: context.scaled(22),
+                        color: t.surface,
+                      )
                     : Text(
                         '$number',
-                        textScaler: TextScaler.noScaling,
                         style: t.heading(18, color: t.violetDark),
                       ),
               ),
@@ -197,11 +209,14 @@ class _StepButton extends StatelessWidget {
 class _StepPanel extends StatelessWidget {
   const _StepPanel({
     super.key,
+    required this.title,
     required this.step,
     required this.done,
     required this.onToggle,
   });
 
+  /// Gets the focus when the panel scrolls into view.
+  final FocusNode title;
   final ReleaseStep step;
   final bool done;
   final VoidCallback onToggle;
@@ -225,6 +240,7 @@ class _StepPanel extends StatelessWidget {
               step.title,
               level: 2,
               style: context.text.headlineMedium,
+              focusNode: title,
             ),
           ),
           Text(step.why, style: context.text.bodyLarge!.copyWith(fontSize: 18)),
@@ -259,11 +275,8 @@ class _StepPanel extends StatelessWidget {
                       Colors.transparent,
                     ),
                     foregroundColor: WidgetStatePropertyAll(t.violetDark),
-                    side: WidgetStateProperty.resolveWith(
-                      (states) => BorderSide(
-                        color: t.violet,
-                        width: states.contains(WidgetState.focused) ? 4 : 2,
-                      ),
+                    side: WidgetStatePropertyAll(
+                      BorderSide(color: t.violet, width: 2),
                     ),
                   )
                 : null,
@@ -326,33 +339,39 @@ class _CopyPanelState extends State<_CopyPanel> {
                   style: context.text.bodyMedium!.copyWith(color: t.line),
                 ),
               ),
-              FilledButton(
-                onPressed: _copy,
-                style: ButtonStyle(
-                  minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
-                  padding: const WidgetStatePropertyAll(
-                    EdgeInsets.symmetric(horizontal: 18),
-                  ),
-                  textStyle: WidgetStatePropertyAll(
-                    context.text.bodyMedium!.copyWith(
-                      fontWeight: FontWeight.w600,
+              Selectable(
+                label: widget.block.where,
+                child: FilledButton(
+                  onPressed: _copy,
+                  style: ButtonStyle(
+                    minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 18),
+                    ),
+                    textStyle: WidgetStatePropertyAll(
+                      context.text.bodyMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(_copied ? 'Copied' : 'Copy'),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(_copied ? 'Copied' : 'Copy'),
+                  ),
                 ),
               ),
             ],
           ),
-          SelectableText(
-            widget.block.code,
-            style: TextStyle(
-              fontFamily: codeFont,
-              fontSize: 15,
-              height: 1.65,
-              color: t.surface,
+          Semantics(
+            label: 'Text to copy',
+            child: SelectableText(
+              widget.block.code,
+              style: TextStyle(
+                fontFamily: codeFont,
+                fontSize: 15,
+                height: 1.65,
+                color: t.surface,
+              ),
             ),
           ),
         ],

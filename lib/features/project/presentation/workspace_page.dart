@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/heading.dart';
+import '../../../core/widgets/section.dart';
 import '../../../core/widgets/selectable.dart';
 import '../../logo/presentation/app_icon.dart';
 import '../domain/project.dart';
@@ -13,7 +15,7 @@ import 'project_cubit.dart';
 import 'store_cubit.dart';
 
 /// The frame of every /app/ screen: side menu, title, store switch, content.
-class WorkspacePage extends StatelessWidget {
+class WorkspacePage extends StatefulWidget {
   const WorkspacePage({
     super.key,
     required this.route,
@@ -21,6 +23,8 @@ class WorkspacePage extends StatelessWidget {
     required this.summary,
     required this.content,
     this.titleSize = 40,
+    this.gap = 28,
+    this.switchName = 'Store',
     this.storeLabels,
     this.action,
   });
@@ -31,11 +35,31 @@ class WorkspacePage extends StatelessWidget {
   final Widget Function(Project project, Store store) content;
   final double titleSize;
 
+  /// Between the title and the content.
+  final double gap;
+
+  /// What the store switch chooses.
+  final String switchName;
+
   /// Shows the store switch, with these names.
   final Map<Store, String>? storeLabels;
 
-  /// The page's main button, in the place of the store switch.
+  /// The page's main button, with the summary beside it as its status.
   final Widget Function(Project project, Store store)? action;
+
+  @override
+  State<WorkspacePage> createState() => _WorkspacePageState();
+}
+
+class _WorkspacePageState extends State<WorkspacePage> {
+  /// Gets the focus from the skip link.
+  final _title = FocusNode();
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,35 +68,37 @@ class WorkspacePage extends StatelessWidget {
     // Null for one frame after a delete, before the landing page opens.
     if (project == null) return const Scaffold();
 
+    final t = context.tokens;
+    final title = PageHeading(
+      widget.title(project, store),
+      focusNode: _title,
+      style: t.heading(widget.titleSize, weight: FontWeight.w700, height: 1.05),
+    );
+    final action = widget.action?.call(project, store);
+    final summary = Semantics(
+      liveRegion: true,
+      child: Text(
+        widget.summary(project, store),
+        style: action == null
+            ? context.text.bodyLarge!.copyWith(fontSize: 18, color: t.muted)
+            : context.text.bodyMedium!.copyWith(
+                fontWeight: FontWeight.w500,
+                color: t.inkSoft,
+              ),
+      ),
+    );
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
-      children: [
-        Heading(
-          title(project, store),
-          level: 1,
-          style: context.tokens.heading(
-            titleSize,
-            weight: FontWeight.w700,
-            height: 1.05,
-          ),
-        ),
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            summary(project, store),
-            style: context.text.bodyLarge!.copyWith(
-              fontSize: 18,
-              color: context.tokens.muted,
-            ),
-          ),
-        ),
-      ],
+      children: [title, summary],
     );
-    final labels = storeLabels;
-    final aside = labels != null && project.stores.length > 1
-        ? _StoreTabs(labels: labels, selected: store)
-        : action?.call(project, store);
+    final labels = widget.storeLabels;
+    final tabs = labels != null && project.stores.length > 1
+        ? Section(
+            label: widget.switchName,
+            child: _StoreTabs(labels: labels, selected: store),
+          )
+        : null;
     final main = Padding(
       padding: EdgeInsets.fromLTRB(
         context.fluid(0.03, 20, 44),
@@ -83,15 +109,31 @@ class WorkspacePage extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 32,
+          spacing: widget.gap,
           children: [
-            if (aside == null)
+            if (action != null)
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 16,
+                runSpacing: 16,
+                children: [
+                  title,
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 18,
+                    runSpacing: 8,
+                    children: [summary, action],
+                  ),
+                ],
+              )
+            else if (tabs == null)
               heading
-            else if (box.maxWidth < 580)
+            else if (box.maxWidth < context.scaled(580))
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 16,
-                children: [heading, aside],
+                children: [heading, tabs],
               )
             else
               Row(
@@ -99,54 +141,116 @@ class WorkspacePage extends StatelessWidget {
                 spacing: 32,
                 children: [
                   Expanded(child: heading),
-                  aside,
+                  tabs,
                 ],
               ),
-            content(project, store),
+            widget.content(project, store),
           ],
         ),
       ),
     );
 
     return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, box) {
-          final wide = box.maxWidth >= 792;
-          final menu = _SideNav(
-            project: project,
-            route: route,
-            columns: wide ? 1 : 2,
-          );
-          return wide
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ColoredBox(
-                      color: context.tokens.lavenderPale,
-                      child: SizedBox(
-                        width: 232,
-                        child: SingleChildScrollView(child: menu),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          LayoutBuilder(
+            builder: (context, box) {
+              final wide = box.maxWidth >= context.scaled(792);
+              final menu = Section(
+                role: SemanticsRole.navigation,
+                label: 'Main',
+                child: _SideNav(
+                  project: project,
+                  route: widget.route,
+                  // One column also keeps large text from breaking in two.
+                  columns: wide || box.maxWidth < context.scaled(240) ? 1 : 2,
+                ),
+              );
+              final page = Section(role: SemanticsRole.main, child: main);
+              return wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ColoredBox(
+                          color: context.tokens.lavenderPale,
+                          child: SizedBox(
+                            width: 232,
+                            child: Actions(
+                              // The page keys scroll the content, also while
+                              // the focus is in the menu.
+                              actions: {
+                                ScrollIntent: CallbackAction<ScrollIntent>(
+                                  onInvoke: (intent) =>
+                                      Actions.maybeInvoke(context, intent),
+                                ),
+                              },
+                              child: SingleChildScrollView(
+                                primary: false,
+                                child: menu,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            primary: true,
+                            child: page,
+                          ),
+                        ),
+                      ],
+                    )
+                  : SingleChildScrollView(
+                      primary: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ColoredBox(
+                            color: context.tokens.lavenderPale,
+                            child: menu,
+                          ),
+                          page,
+                        ],
                       ),
-                    ),
-                    Expanded(child: SingleChildScrollView(child: main)),
-                  ],
-                )
-              : SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ColoredBox(
-                        color: context.tokens.lavenderPale,
-                        child: menu,
-                      ),
-                      main,
-                    ],
-                  ),
-                );
-        },
+                    );
+            },
+          ),
+          _SkipLink(target: _title),
+        ],
       ),
     );
   }
+}
+
+/// Takes keyboard users past the menu. It waits above the window until the
+/// first press of the Tab key.
+class _SkipLink extends StatefulWidget {
+  const _SkipLink({required this.target});
+
+  final FocusNode target;
+
+  @override
+  State<_SkipLink> createState() => _SkipLinkState();
+}
+
+class _SkipLinkState extends State<_SkipLink> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    top: _focused ? 16 : -200,
+    // Covers the app's name.
+    left: 20,
+    child: FocusTraversalOrder(
+      order: const NumericFocusOrder(0),
+      child: FilledButton(
+        onPressed: widget.target.requestFocus,
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        style: context.smallButton,
+        child: const Text('Skip to content'),
+      ),
+    ),
+  );
 }
 
 class _SideNav extends StatelessWidget {
@@ -211,9 +315,7 @@ class _SideNav extends StatelessWidget {
             ],
           ),
         ),
-        Semantics(
-          container: true,
-          explicitChildNodes: true,
+        Section(
           label: 'Project',
           child: Column(
             spacing: 4,
@@ -277,32 +379,29 @@ class _StoreTabs extends StatelessWidget {
         color: t.lavenderTint,
         borderRadius: BorderRadius.circular(t.controlRadius),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Wrap(
         children: [
           for (final MapEntry(key: store, value: label) in labels.entries)
-            Flexible(
-              child: Selectable(
-                selected: store == selected,
-                child: TextButton(
-                  onPressed: () => context.read<StoreCubit>().pick(store),
-                  style: t
-                      .plainLink(
-                        context.text.bodyMedium!.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                        t.violetDark,
-                      )
-                      .copyWith(
-                        padding: const WidgetStatePropertyAll(
-                          EdgeInsets.symmetric(horizontal: 20),
-                        ),
-                        backgroundColor: WidgetStatePropertyAll(
-                          store == selected ? t.surface : null,
-                        ),
+            Selectable(
+              selected: store == selected,
+              child: TextButton(
+                onPressed: () => context.read<StoreCubit>().pick(store),
+                style: t
+                    .plainLink(
+                      context.text.bodyMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
-                  child: Text(label),
-                ),
+                      t.violetDark,
+                    )
+                    .copyWith(
+                      padding: const WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 20),
+                      ),
+                      backgroundColor: WidgetStatePropertyAll(
+                        store == selected ? t.surface : null,
+                      ),
+                    ),
+                child: Text(label),
               ),
             ),
         ],
