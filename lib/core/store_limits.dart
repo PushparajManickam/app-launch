@@ -44,4 +44,10 @@ abstract final class AppStoreLimits {
   static const maxScreenshots = StoreLimit(10, _appleScreenshots);
   static const appName = StoreLimit(30, _appleInfo);
   static const subtitle = StoreLimit(30, _appleInfo);
+
+  /// Counted in bytes, so most accented letters and emoji use several.
+  static const keywordBytes = StoreLimit(
+    100,
+    'https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/',
+  );
 }

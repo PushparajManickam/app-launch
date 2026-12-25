@@ -1,0 +1,27 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../domain/project.dart';
+import 'project_cubit.dart';
+
+extension SaveProject on BuildContext {
+  /// Saves [project], or tells the user why it could not and returns false.
+  Future<bool> saveProject(Project project) async {
+    try {
+      await read<ProjectCubit>().save(project);
+      return true;
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(this).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'The project could not be saved. Allow this site to store data '
+              'in your browser, then try again.',
+            ),
+          ),
+        );
+      }
+      return false;
+    }
+  }
+}

@@ -4,7 +4,7 @@ AppLaunch takes a beginner from "my app works" to "my app is in the stores": ico
 
 Live site: https://pushparajmanickam.github.io/app-launch/
 
-This version is being built in phases. So far it has the landing page and project setup, and it saves one project in your browser. The screens under `/app/` are placeholders.
+This version is being built in phases. So far it has the landing page, project setup, dashboard, release guide and publishing checklist, and it saves one project in your browser. The logo studio, screenshot studio and validator are placeholders, so the dashboard cannot reach "ready" yet.
 
 ## Run it locally
 

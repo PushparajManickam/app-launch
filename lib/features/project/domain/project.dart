@@ -1,12 +1,13 @@
 import 'package:characters/characters.dart';
 
 enum Store {
-  googlePlay('Google Play'),
-  appStore('App Store');
+  googlePlay('Google Play', 'Google Play'),
+  appStore('App Store', 'the App Store');
 
-  const Store(this.label);
+  const Store(this.label, this.inSentence);
 
   final String label;
+  final String inSentence;
 }
 
 /// What the user said was finished during setup.
@@ -28,6 +29,10 @@ class Project {
     required this.packageId,
     required this.stores,
     this.ready = const {},
+    this.shortDescription = '',
+    this.subtitle = '',
+    this.keywords = '',
+    this.done = const {},
   });
 
   /// Throws if [json] is not a saved project.
@@ -42,6 +47,13 @@ class Project {
       for (final name in json['ready'] as List<dynamic>)
         Ready.values.byName(name as String),
     },
+    // Projects saved before the checklist existed have none of these.
+    shortDescription: json['shortDescription'] as String? ?? '',
+    subtitle: json['subtitle'] as String? ?? '',
+    keywords: json['keywords'] as String? ?? '',
+    done: {
+      for (final id in json['done'] as List<dynamic>? ?? const []) id as String,
+    },
   );
 
   final String name;
@@ -49,11 +61,48 @@ class Project {
   final Set<Store> stores;
   final Set<Ready> ready;
 
+  /// Google Play listing text.
+  final String shortDescription;
+
+  /// App Store listing text.
+  final String subtitle;
+  final String keywords;
+
+  /// Ids of the ticked release steps and checklist items.
+  final Set<String> done;
+
+  Project copyWith({
+    String? name,
+    String? packageId,
+    Set<Store>? stores,
+    Set<Ready>? ready,
+    String? shortDescription,
+    String? subtitle,
+    String? keywords,
+    Set<String>? done,
+  }) => Project(
+    name: name ?? this.name,
+    packageId: packageId ?? this.packageId,
+    stores: stores ?? this.stores,
+    ready: ready ?? this.ready,
+    shortDescription: shortDescription ?? this.shortDescription,
+    subtitle: subtitle ?? this.subtitle,
+    keywords: keywords ?? this.keywords,
+    done: done ?? this.done,
+  );
+
+  Project toggled(String id) =>
+      copyWith(done: done.contains(id) ? done.difference({id}) : {...done, id});
+
   Map<String, dynamic> toJson() => {
     'name': name,
     'packageId': packageId,
     'stores': [for (final store in stores) store.name],
     'ready': [for (final item in ready) item.name],
+    'shortDescription': shortDescription,
+    'subtitle': subtitle,
+    'keywords': keywords,
+    'done': [...done],
   };
 }
 

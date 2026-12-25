@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_theme.dart';
+import '../theme/app_theme.dart';
 
-/// A checkbox row. With a [subtitle] it is drawn as a bordered card.
+/// A checkbox row, or a bordered card. Without [onChanged] it is disabled.
 class CheckTile extends StatefulWidget {
   const CheckTile({
     super.key,
@@ -10,12 +10,14 @@ class CheckTile extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.subtitle,
+    this.card = false,
   });
 
   final String title;
   final String? subtitle;
+  final bool card;
   final bool value;
-  final VoidCallback onChanged;
+  final VoidCallback? onChanged;
 
   @override
   State<CheckTile> createState() => _CheckTileState();
@@ -27,7 +29,8 @@ class _CheckTileState extends State<CheckTile> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final card = widget.subtitle != null;
+    final card = widget.card;
+    final onChanged = widget.onChanged;
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -53,7 +56,7 @@ class _CheckTileState extends State<CheckTile> {
             type: MaterialType.transparency,
             child: CheckboxListTile(
               value: widget.value,
-              onChanged: (_) => widget.onChanged(),
+              onChanged: onChanged == null ? null : (_) => onChanged(),
               controlAffinity: ListTileControlAffinity.leading,
               checkboxScaleFactor: 24 / 18,
               contentPadding: card
@@ -61,14 +64,19 @@ class _CheckTileState extends State<CheckTile> {
                   : EdgeInsets.zero,
               title: Text(
                 widget.title,
-                style: card
-                    ? context.text.titleMedium!.copyWith(fontSize: 19)
-                    : context.text.bodyLarge!.copyWith(fontSize: 18),
+                style: context.text.bodyLarge!.copyWith(
+                  fontSize: card ? 19 : 18,
+                  fontWeight: widget.subtitle == null ? null : FontWeight.w600,
+                ),
               ),
-              subtitle: card
+              subtitle: widget.subtitle != null
                   ? Text(
                       widget.subtitle!,
-                      style: context.text.bodyLarge!.copyWith(color: t.muted),
+                      style:
+                          (card
+                                  ? context.text.bodyLarge!
+                                  : context.text.bodyMedium!)
+                              .copyWith(color: t.muted),
                     )
                   : null,
             ),
