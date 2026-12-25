@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/heading.dart';
+import '../../../core/widgets/selectable.dart';
 import '../../project/domain/project.dart';
 import '../../project/presentation/save_project.dart';
 import '../../project/presentation/workspace_page.dart';
@@ -131,7 +132,7 @@ class _StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Semantics(
+    return Selectable(
       selected: open,
       child: TextButton(
         onPressed: onPressed,

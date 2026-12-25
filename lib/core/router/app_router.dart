@@ -4,13 +4,14 @@ import 'package:go_router/go_router.dart';
 import '../../features/checklist/presentation/checklist_page.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/landing/presentation/landing_page.dart';
+import '../../features/logo/presentation/logo_page.dart';
 import '../../features/project/domain/project.dart';
 import '../../features/project/presentation/coming_soon_page.dart';
 import '../../features/project/presentation/project_cubit.dart';
 import '../../features/project/presentation/store_cubit.dart';
 import '../../features/release/presentation/release_page.dart';
 import '../../features/setup/presentation/setup_page.dart';
-
+import '../../features/validator/presentation/validator_page.dart';
 import '../widgets/not_found_page.dart';
 
 abstract final class Routes {
@@ -63,18 +64,23 @@ GoRouter createRouter(String initialLocation, ProjectCubit project) => GoRouter(
           path: Routes.checklist,
           pageBuilder: (_, _) => const NoTransitionPage(child: ChecklistPage()),
         ),
-        // Each entry goes when its screen is built.
-        for (final (path, name) in const [
-          (Routes.logo, 'Logo studio'),
-          (Routes.screenshots, 'Screenshot studio'),
-          (Routes.validator, 'Asset validator'),
-        ])
-          GoRoute(
-            path: path,
-            pageBuilder: (_, _) => NoTransitionPage(
-              child: ComingSoonPage(route: path, name: name),
+        GoRoute(
+          path: Routes.logo,
+          pageBuilder: (_, _) => const NoTransitionPage(child: LogoPage()),
+        ),
+        GoRoute(
+          path: Routes.validator,
+          pageBuilder: (_, _) => const NoTransitionPage(child: ValidatorPage()),
+        ),
+        GoRoute(
+          path: Routes.screenshots,
+          pageBuilder: (_, _) => const NoTransitionPage(
+            child: ComingSoonPage(
+              route: Routes.screenshots,
+              name: 'Screenshot studio',
             ),
           ),
+        ),
       ],
     ),
   ],

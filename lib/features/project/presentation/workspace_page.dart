@@ -6,8 +6,9 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/heading.dart';
+import '../../../core/widgets/selectable.dart';
+import '../../logo/presentation/app_icon.dart';
 import '../domain/project.dart';
-import 'initials_icon.dart';
 import 'project_cubit.dart';
 import 'store_cubit.dart';
 
@@ -21,6 +22,7 @@ class WorkspacePage extends StatelessWidget {
     required this.content,
     this.titleSize = 40,
     this.storeLabels,
+    this.action,
   });
 
   final String route;
@@ -31,6 +33,9 @@ class WorkspacePage extends StatelessWidget {
 
   /// Shows the store switch, with these names.
   final Map<Store, String>? storeLabels;
+
+  /// The page's main button, in the place of the store switch.
+  final Widget Function(Project project, Store store)? action;
 
   @override
   Widget build(BuildContext context) {
@@ -65,9 +70,9 @@ class WorkspacePage extends StatelessWidget {
       ],
     );
     final labels = storeLabels;
-    final tabs = labels != null && project.stores.length > 1
+    final aside = labels != null && project.stores.length > 1
         ? _StoreTabs(labels: labels, selected: store)
-        : null;
+        : action?.call(project, store);
     final main = Padding(
       padding: EdgeInsets.fromLTRB(
         context.fluid(0.03, 20, 44),
@@ -80,13 +85,13 @@ class WorkspacePage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 32,
           children: [
-            if (tabs == null)
+            if (aside == null)
               heading
             else if (box.maxWidth < 580)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 16,
-                children: [heading, tabs],
+                children: [heading, aside],
               )
             else
               Row(
@@ -94,7 +99,7 @@ class WorkspacePage extends StatelessWidget {
                 spacing: 32,
                 children: [
                   Expanded(child: heading),
-                  tabs,
+                  aside,
                 ],
               ),
             content(project, store),
@@ -180,7 +185,7 @@ class _SideNav extends StatelessWidget {
           child: Row(
             spacing: 12,
             children: [
-              InitialsIcon(name: project.name, size: 44),
+              AppIcon(project: project, size: 44),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,7 +236,7 @@ class _SideNav extends StatelessWidget {
   Widget _link(BuildContext context, String label, String path) {
     final t = context.tokens;
     final active = path == route;
-    return Semantics(
+    return Selectable(
       selected: active,
       child: TextButton(
         onPressed: () => context.go(path),
@@ -277,7 +282,7 @@ class _StoreTabs extends StatelessWidget {
         children: [
           for (final MapEntry(key: store, value: label) in labels.entries)
             Flexible(
-              child: Semantics(
+              child: Selectable(
                 selected: store == selected,
                 child: TextButton(
                   onPressed: () => context.read<StoreCubit>().pick(store),

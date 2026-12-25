@@ -1,5 +1,8 @@
 import 'package:characters/characters.dart';
 
+import 'image_facts.dart';
+import 'logo.dart';
+
 enum Store {
   googlePlay('Google Play', 'Google Play'),
   appStore('App Store', 'the App Store');
@@ -33,6 +36,8 @@ class Project {
     this.subtitle = '',
     this.keywords = '',
     this.done = const {},
+    this.logo = const Logo(),
+    this.images = const {},
   });
 
   /// Throws if [json] is not a saved project.
@@ -47,12 +52,22 @@ class Project {
       for (final name in json['ready'] as List<dynamic>)
         Ready.values.byName(name as String),
     },
-    // Projects saved before the checklist existed have none of these.
+    // Projects saved by an earlier version have none of these.
     shortDescription: json['shortDescription'] as String? ?? '',
     subtitle: json['subtitle'] as String? ?? '',
     keywords: json['keywords'] as String? ?? '',
     done: {
       for (final id in json['done'] as List<dynamic>? ?? const []) id as String,
+    },
+    logo: json['logo'] == null
+        ? const Logo()
+        : Logo.fromJson(json['logo'] as Map<String, dynamic>),
+    images: {
+      for (final MapEntry(:key, :value)
+          in (json['images'] as Map<String, dynamic>? ?? const {}).entries)
+        ImageKind.values.byName(key): ImageFacts.fromJson(
+          value as Map<String, dynamic>,
+        ),
     },
   );
 
@@ -71,6 +86,19 @@ class Project {
   /// Ids of the ticked release steps and checklist items.
   final Set<String> done;
 
+  final Logo logo;
+
+  /// The last file checked for each kind of image.
+  final Map<ImageKind, ImageFacts> images;
+
+  /// Everything that changes how the exported icons look.
+  String get iconDesign =>
+      '${logo.background.name} ${logo.size} '
+      '${logo.hasSymbol ? 'symbol' : initialsOf(name)}';
+
+  /// False again as soon as the design changes.
+  bool get iconsExported => logo.exportedAs == iconDesign;
+
   Project copyWith({
     String? name,
     String? packageId,
@@ -80,6 +108,8 @@ class Project {
     String? subtitle,
     String? keywords,
     Set<String>? done,
+    Logo? logo,
+    Map<ImageKind, ImageFacts>? images,
   }) => Project(
     name: name ?? this.name,
     packageId: packageId ?? this.packageId,
@@ -89,6 +119,8 @@ class Project {
     subtitle: subtitle ?? this.subtitle,
     keywords: keywords ?? this.keywords,
     done: done ?? this.done,
+    logo: logo ?? this.logo,
+    images: images ?? this.images,
   );
 
   Project toggled(String id) =>
@@ -103,6 +135,11 @@ class Project {
     'subtitle': subtitle,
     'keywords': keywords,
     'done': [...done],
+    'logo': logo.toJson(),
+    'images': {
+      for (final MapEntry(:key, :value) in images.entries)
+        key.name: value.toJson(),
+    },
   };
 }
 

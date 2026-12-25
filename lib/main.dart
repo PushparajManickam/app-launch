@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/browser/web_browser.dart';
+import 'features/logo/presentation/symbol_cubit.dart';
 import 'features/project/data/project_store.dart';
 import 'features/project/presentation/project_cubit.dart';
 
@@ -27,5 +29,15 @@ Future<void> main() async {
     }
   });
   final store = ProjectStore(await SharedPreferences.getInstance());
-  runApp(AppLaunch(project: await ProjectCubit.restore(store)));
+  final browser = WebBrowser();
+  final symbol = SymbolCubit(browser);
+  // The picture is optional, so waiting for it must not block the app.
+  await symbol.restore().timeout(const Duration(seconds: 2), onTimeout: () {});
+  runApp(
+    AppLaunch(
+      project: await ProjectCubit.restore(store),
+      symbol: symbol,
+      browser: browser,
+    ),
+  );
 }

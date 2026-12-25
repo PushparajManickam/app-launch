@@ -71,6 +71,15 @@ extension AppThemeContext on BuildContext {
   /// A size that follows the window [width], like CSS clamp().
   double fluid(double share, double min, double max) =>
       (MediaQuery.sizeOf(this).width * share).clamp(min, max);
+
+  /// Primary button for tight places.
+  ButtonStyle get smallButton => ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(44, 48)),
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20)),
+    textStyle: WidgetStatePropertyAll(
+      text.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
+    ),
+  );
 }
 
 const codeFont = 'Fira Code';
@@ -121,7 +130,10 @@ ThemeData buildTheme() {
     scaffoldBackgroundColor: t.surface,
     fontFamily: 'Albert Sans',
     splashFactory: NoSplash.splashFactory,
-    materialTapTargetSize: MaterialTapTargetSize.padded,
+    // Every control is at least 44 px, as designed. By default Flutter takes
+    // 8 px off each one in desktop browsers.
+    visualDensity: VisualDensity.standard,
+    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     textTheme: TextTheme(
       displayLarge: t.heading(78, weight: FontWeight.w700, height: 1),
       headlineLarge: t.heading(40, weight: FontWeight.w700, height: 1.05),
@@ -191,6 +203,15 @@ ThemeData buildTheme() {
       focusedBorder: inputBorder(t.violet, 3),
       errorBorder: inputBorder(t.warnText, 2),
       focusedErrorBorder: inputBorder(t.warnText, 3),
+    ),
+    sliderTheme: SliderThemeData(
+      inactiveTrackColor: t.lavenderMid,
+      tickMarkShape: SliderTickMarkShape.noTickMark,
+      overlayColor: WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.focused)
+            ? t.lavenderMid
+            : Colors.transparent,
+      ),
     ),
     checkboxTheme: CheckboxThemeData(
       side: BorderSide(color: t.muted, width: 1.5),
