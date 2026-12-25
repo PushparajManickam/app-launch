@@ -1,75 +1,51 @@
 # AppLaunch
 
-An all-in-one beginner-friendly platform to prepare, brand, build, validate,
-and publish Android and iOS mobile applications.
+AppLaunch takes a beginner from "my app works" to "my app is in the stores": icon, screenshots, signed builds, asset checks and listing forms for Google Play and the App Store. It runs in the browser, with no account or server.
 
-**Live site: https://pushparajmanickam.github.io/app-launch/**
+Live site: https://pushparajmanickam.github.io/app-launch/
 
-![Landing page](docs/screenshots/landing.jpg)
-
-## What it does
-
-| Tool | What you get |
-| --- | --- |
-| Onboarding | A project with suggested, validated app IDs, for Flutter, React Native or native apps |
-| Release readiness | Tasks left for each store, progress by phase, and what to do next |
-| Android and iOS release | Ordered steps with commands and config files filled in for your app |
-| Icon studio | A zip with Android adaptive and legacy icons, the iOS icon set and store icons |
-| Screenshot studio | Captioned store images at exact pixel sizes, without an alpha channel |
-| Asset validator | Size, shape, format, transparency and file size checks, with fixes |
-| Store publishing | A listing editor with live limits, store checklists and a fastlane export |
-| Assistant | Built-in answers matched by keyword. **Demo: not connected to an AI model** |
-
-![Release readiness](docs/screenshots/readiness.jpg)
-![Icon studio](docs/screenshots/icon-studio.jpg)
-![Screenshot studio](docs/screenshots/screenshot-studio.jpg)
-
-<img src="docs/screenshots/mobile.jpg" alt="Release readiness on a phone" width="280">
-
-## Good to know
-
-- Everything runs in the browser. There is no backend, account or upload.
-- Projects are saved in the browser's local storage. Clearing site data removes
-  them, and they do not sync. Pictures in the Screenshot studio last until the
-  tab closes.
-- AppLaunch does not upload to the stores. That needs your own developer
-  accounts, so you finish in Play Console and App Store Connect.
-- Never enter signing passwords. AppLaunch has no field for them.
-- Store rules change. [docs/STORE_RULES.md](docs/STORE_RULES.md) lists the
-  source and check date of every limit used.
+This version is being built in phases. Phase 1 has the project setup, theme, routing and automatic deployment.
 
 ## Run it locally
 
-You need Flutter 3.50.2 or later on the stable channel, and Chrome.
+You need Flutter 3.50.4, the version pinned in `pubspec.yaml`. With [FVM](https://fvm.app), run `fvm use` once and put `fvm` in front of each command.
 
-```
-git clone https://github.com/PushparajManickam/app-launch.git
-cd app-launch
+```sh
 flutter pub get
 flutter run -d chrome
 ```
 
-## Check and build
+Run these before you open a pull request. CI runs the same five:
 
-```
+```sh
+flutter pub get
+dart format --output=none --set-exit-if-changed .
 flutter analyze
 flutter test
-flutter build web --release
+flutter build web --release --base-href "/app-launch/"
 ```
 
-`integration_test/` runs the main flow in a real browser and needs a
-ChromeDriver on port 4444 plus a `flutter drive` driver file.
+In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before the build command, or the base path gets rewritten.
 
-## Deploy
+To upgrade Flutter, change the version in both `pubspec.yaml` and `.fvmrc`.
 
-Every push to `main` runs the checks and publishes to GitHub Pages through
-[deploy.yml](.github/workflows/deploy.yml). If you fork under another name,
-change `--base-href` to `/your-repo-name/`.
+## Where things are
 
-## More
+- `lib/core/`: theme, router and shared widgets. Every colour and radius is in `lib/core/theme/app_theme.dart`.
+- `lib/features/<feature>/`: one folder per screen.
+- `assets/fonts/`: Gabarito, Albert Sans and Fira Code, each with its SIL Open Font License.
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Contributing](CONTRIBUTING.md)
-- [MIT License](LICENSE)
+## Deployment
 
-Not affiliated with Google or Apple.
+`.github/workflows/ci-cd.yml` checks every pull request to `main`. Merging one runs the same checks again and then deploys that build. If a check fails, the live site stays as it is.
+
+Set these up once, by hand:
+
+1. **Settings > Pages > Source:** choose **GitHub Actions**.
+2. **Settings > Rules > Rulesets > New branch ruleset:** set it to **Active** and target the default branch. Turn on **Require a pull request before merging** (0 approvals if you work alone) and **Require status checks to pass**, then add `check`. Leave the bypass list empty. Without this, a direct push to `main` also deploys.
+
+GitHub offers `check` in the list only after it has run once, so open the first pull request before step 2.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

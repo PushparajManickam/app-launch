@@ -3,9 +3,9 @@
     "short_name": "AppLaunch",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0F4F47",
-    "theme_color": "#0F4F47",
-    "description": "Prepare, brand, build, validate and publish Android and iOS apps.",
+    "background_color": "#E6DEFA",
+    "theme_color": "#E6DEFA",
+    "description": "Icon, screenshots, signed builds and store checks for Google Play and the App Store.",
     "prefer_related_applications": false,
     "icons": [
         {
