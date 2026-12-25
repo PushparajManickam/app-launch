@@ -4,7 +4,7 @@ AppLaunch takes a beginner from "my app works" to "my app is in the stores": ico
 
 Live site: https://pushparajmanickam.github.io/app-launch/
 
-This version is being built in phases. Phase 1 has the project setup, theme, routing and automatic deployment.
+This version is being built in phases. So far it has the landing page and project setup, and it saves one project in your browser. The screens under `/app/` are placeholders.
 
 ## Run it locally
 
@@ -31,8 +31,8 @@ To upgrade Flutter, change the version in both `pubspec.yaml` and `.fvmrc`.
 
 ## Where things are
 
-- `lib/core/`: theme, router and shared widgets. Every colour and radius is in `lib/core/theme/app_theme.dart`.
-- `lib/features/<feature>/`: one folder per screen.
+- `lib/core/`: theme, router and shared widgets. Every colour and radius is in `lib/core/theme/app_theme.dart`. Every store limit is in `lib/core/store_limits.dart`, with a link to its official source.
+- `lib/features/<feature>/`: one folder per feature.
 - `assets/fonts/`: Gabarito, Albert Sans and Fira Code, each with its SIL Open Font License.
 
 ## Deployment
