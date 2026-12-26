@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:app_launch/core/router/app_router.dart';
 import 'package:app_launch/core/theme/app_theme.dart';
 import 'package:app_launch/features/logo/presentation/logo_art.dart';
@@ -94,6 +96,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kolam Daily'), findsNothing);
     expect(project.state!.name, 'Second App');
+    expect(browser.images.keys, ['symbol-200']);
+  });
+
+  testWidgets('deleting keeps the pictures of a project from another tab', (
+    tester,
+  ) async {
+    final browser = FakeBrowser()
+      ..images.addAll({'symbol': png(80, 80), 'symbol-200': png(80, 80)});
+    await openApp(
+      tester,
+      Routes.projects,
+      saved: sample.copyWith(logo: const Logo(hasSymbol: true)),
+      browser: browser,
+    );
+    // Changes what is stored, but not what this tab has read.
+    SharedPreferences.setMockInitialValues({
+      'project': jsonEncode(sample.toJson()),
+      'project.200': jsonEncode(other.toJson()),
+    });
+    await tapText(tester, 'Delete');
+    await tapText(tester, 'Delete project');
     expect(browser.images.keys, ['symbol-200']);
   });
 

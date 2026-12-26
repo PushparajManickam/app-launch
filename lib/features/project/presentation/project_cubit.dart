@@ -30,6 +30,8 @@ class ProjectCubit extends Cubit<Project?> {
   Project? byId(String id) =>
       _projects.where((project) => project.id == id).firstOrNull;
 
+  Future<bool> isOnly(String id) => _store.isOnly(id);
+
   /// Shows the change only once it is stored. Throws if it cannot be.
   ///
   /// A project that is new also opens. Another one that is not open stays in

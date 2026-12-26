@@ -25,7 +25,7 @@ Future<bool> deleteProject(BuildContext context, Project project) async {
   final messenger = ScaffoldMessenger.of(context);
   final keys = (cubit.byId(project.id) ?? project).pictureKeys;
   try {
-    if (cubit.projects.length == 1) {
+    if (await cubit.isOnly(project.id)) {
       // Also clears pictures that no project uses any more.
       await browser.deleteImages().catchError((Object error) {
         // A browser that never stored a picture has none to leave behind.

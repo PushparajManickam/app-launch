@@ -60,6 +60,15 @@ class ProjectStore {
     }
   }
 
+  /// Whether the browser keeps no other project. Reads the storage again,
+  /// because another tab may have added one.
+  Future<bool> isOnly(String id) async {
+    await _prefs.reload();
+    return !_prefs.getKeys().any(
+      (stored) => stored != _keyOf(id) && _keys.hasMatch(stored),
+    );
+  }
+
   /// The id of the project that was open last.
   String? get openId => _prefs.getString(_openKey);
 
