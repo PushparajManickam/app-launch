@@ -2,8 +2,9 @@ import '../../../core/store_limits.dart';
 import '../../project/domain/project.dart';
 import '../../project/domain/screenshots.dart';
 
-/// Longer captions no longer read well at the size of a store listing.
+/// Longer texts no longer read well at the size of a store listing.
 const maxCaption = 45;
+const maxTitle = 30;
 
 extension ScreenshotRules on ScreenshotSize {
   Store get store =>

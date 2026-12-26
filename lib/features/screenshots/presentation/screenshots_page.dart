@@ -6,16 +6,24 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/browser/browser.dart';
+import '../../../core/colours.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/check_tile.dart';
 import '../../../core/widgets/confirm.dart';
+import '../../../core/widgets/heading.dart';
+import '../../../core/widgets/labelled_slider.dart';
 import '../../../core/widgets/section.dart';
+import '../../../core/widgets/segments.dart';
 import '../../../core/widgets/selectable.dart';
 import '../../checklist/domain/listing_items.dart';
+import '../../logo/presentation/logo_art.dart';
+import '../../logo/presentation/symbol_cubit.dart';
+import '../../project/domain/backdrop.dart';
 import '../../project/domain/project.dart';
 import '../../project/domain/screenshots.dart';
-import '../../project/presentation/background_picker.dart';
+import '../../project/domain/shot_layout.dart';
+import '../../project/presentation/colour_picker.dart';
 import '../../project/presentation/project_cubit.dart';
 import '../../project/presentation/save_project.dart';
 import '../../project/presentation/workspace_page.dart';
@@ -106,7 +114,8 @@ class _ScreenshotsPageState extends State<ScreenshotsPage> {
         children: [
           _sizeControls(project, size),
           _strip(set, size, at),
-          _shotControls(set, size, at),
+          _shotControls(project, size, at),
+          _layoutControls(set, at),
         ],
       );
     },
@@ -234,7 +243,10 @@ class _ScreenshotsPageState extends State<ScreenshotsPage> {
     required bool selected,
   }) {
     final key = shot.captures[size];
-    final caption = shot.caption.trim();
+    final caption = [
+      shot.title.trim(),
+      shot.caption.trim(),
+    ].where((text) => text.isNotEmpty).join(', ');
     return Selectable(
       selected: selected,
       label: [
@@ -267,7 +279,8 @@ class _ScreenshotsPageState extends State<ScreenshotsPage> {
     );
   }
 
-  Widget _shotControls(ScreenshotSet set, ScreenshotSize size, int at) {
+  Widget _shotControls(Project project, ScreenshotSize size, int at) {
+    final set = project.screenshots;
     final shot = set.shots[at];
     return TwoColumns(
       stackBelow: 628,
@@ -278,22 +291,232 @@ class _ScreenshotsPageState extends State<ScreenshotsPage> {
         spacing: 28,
         children: [
           _captureControls(set, size, at),
-          _CaptionField(
+          _TextField(
             // Starts again with the text of another screenshot.
-            key: ValueKey((at, set.shots.length)),
-            number: at + 1,
-            caption: shot.caption,
+            key: ValueKey(('title', at, set.shots.length)),
+            label: 'Title for screenshot ${at + 1}',
+            help:
+                'Optional. With a title, the caption becomes the smaller '
+                'line below it.',
+            text: shot.title,
+            most: maxTitle,
+            onChanged: (title) =>
+                _editShot(at, (shot) => shot.copyWith(title: title)),
+          ),
+          _TextField(
+            key: ValueKey(('caption', at, set.shots.length)),
+            label: 'Caption for screenshot ${at + 1}',
+            text: shot.caption,
+            most: maxCaption,
             onChanged: (caption) =>
                 _editShot(at, (shot) => shot.copyWith(caption: caption)),
           ),
         ],
       ),
-      second: BackgroundPicker(
-        selected: shot.background,
-        colourOf: (backdrop) => screenshotColours(context.tokens, backdrop).$1,
-        onPicked: (backdrop) =>
-            _editShot(at, (shot) => shot.copyWith(background: backdrop)),
+      second: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 28,
+        children: _colours(project, at),
       ),
+    );
+  }
+
+  List<Widget> _colours(Project project, int at) {
+    final t = context.tokens;
+    final shot = project.screenshots.shots[at];
+    final (background, text) = coloursOfShot(t, shot);
+    final brand = brandColours(
+      t,
+      project,
+      context.watch<SymbolCubit>().state[project.id],
+    );
+    return [
+      ColourPicker(
+        label: 'Background',
+        presets: {
+          for (final backdrop in Backdrop.values)
+            backdrop: (backdrop.label, screenshotColours(t, backdrop).$1),
+        },
+        preset: shot.ownBackground == null ? shot.background : null,
+        colour: background,
+        suggestions: screenshotBackgrounds(brand),
+        suggestionsLabel: project.logo.hasSymbol
+            ? 'Suggested from your logo'
+            : 'Suggested from your icon',
+        contrastWith: 'the text',
+        contrast: (colour) => contrastOf(
+          colour,
+          colour == background
+              ? text
+              : coloursOfShot(
+                  t,
+                  shot.withBackground(
+                    shot.background,
+                    own: colour,
+                    shade: colour,
+                  ),
+                ).$2,
+        ),
+        onPreset: (backdrop) => _editShot(
+          at,
+          (shot) => shot.withBackground(
+            backdrop,
+            shade: screenshotColours(t, backdrop).$1,
+          ),
+        ),
+        onPicked: (colour) => _editShot(
+          at,
+          (shot) =>
+              shot.withBackground(shot.background, own: colour, shade: colour),
+        ),
+      ),
+      ColourPicker(
+        label: 'Text color',
+        colour: text,
+        suggestions: textColours(background, brand),
+        suggestionsLabel: 'Suggested, with a strong contrast',
+        contrastWith: 'the background',
+        contrast: (colour) => contrastOf(colour, background),
+        onPicked: (colour) => _editShot(at, (shot) => shot.withText(colour)),
+        onReset: shot.ownText == null
+            ? null
+            : () => _editShot(at, (shot) => shot.withText(null)),
+      ),
+    ];
+  }
+
+  Widget _layoutControls(ScreenshotSet set, int at) {
+    final t = context.tokens;
+    final shot = set.shots[at];
+    final layout = shot.layout;
+    void change(ShotLayout Function(ShotLayout layout) edit) =>
+        _editShot(at, (shot) => shot.copyWith(layout: edit(shot.layout)));
+
+    Widget choice<T>(
+      String label,
+      Map<T, String> labels,
+      T selected,
+      ValueChanged<T> onPicked,
+    ) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        ExcludeSemantics(child: Text(label, style: context.text.titleMedium)),
+        Section(
+          label: label,
+          child: Segments(
+            labels: labels,
+            selected: selected,
+            onPicked: onPicked,
+          ),
+        ),
+      ],
+    );
+
+    List<Widget> shift(String part, Shift now, ValueChanged<Shift> onMoved) => [
+      LabelledSlider(
+        label: '$part, left or right',
+        value: now.x,
+        min: -maxShift,
+        max: maxShift,
+        onChanged: (x) => onMoved((x: x, y: now.y)),
+      ),
+      LabelledSlider(
+        label: '$part, up or down',
+        value: now.y,
+        min: -maxShift,
+        max: maxShift,
+        onChanged: (y) => onMoved((x: now.x, y: y)),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 20,
+      children: [
+        Heading(
+          'Layout of screenshot ${at + 1}',
+          level: 2,
+          style: t.heading(26),
+        ),
+        TwoColumns(
+          stackBelow: 628,
+          gap: 48,
+          stackedGap: 20,
+          shares: (1, 1),
+          first: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 20,
+            children: [
+              choice(
+                'Text position',
+                {for (final place in TextPlace.values) place: place.label},
+                layout.place,
+                (place) => change((now) => now.copyWith(place: place)),
+              ),
+              choice(
+                'Text alignment',
+                {for (final side in TextSide.values) side: side.label},
+                layout.side,
+                (side) => change((now) => now.copyWith(side: side)),
+              ),
+              if (shot.title.trim().isNotEmpty)
+                ...shift(
+                  'Title',
+                  layout.title,
+                  (to) => change((now) => now.copyWith(title: to)),
+                ),
+              if (shot.caption.trim().isNotEmpty)
+                ...shift(
+                  'Caption',
+                  layout.caption,
+                  (to) => change((now) => now.copyWith(caption: to)),
+                ),
+              Text(
+                shot.title.trim().isEmpty && shot.caption.trim().isEmpty
+                    ? 'Type a title or a caption to move it.'
+                    : 'Text stops at the margins, so it is never cut off.',
+                style: context.text.bodyMedium!.copyWith(color: t.muted),
+              ),
+            ],
+          ),
+          second: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 20,
+            children: [
+              LabelledSlider(
+                label: 'Device size',
+                value: layout.deviceSize,
+                min: minDeviceSize,
+                max: maxDeviceSize,
+                onChanged: (size) =>
+                    change((now) => now.copyWith(deviceSize: size)),
+              ),
+              ...shift(
+                'Device',
+                layout.device,
+                (to) => change((now) => now.copyWith(device: to)),
+              ),
+            ],
+          ),
+        ),
+        Wrap(
+          spacing: 20,
+          runSpacing: 8,
+          children: [
+            if (set.shots.length > 1)
+              TextButton(
+                onPressed: () => _edit((now) => now.withStyleOf(at)),
+                child: const Text('Use these colors and layout for all'),
+              ),
+            if (layout != const ShotLayout())
+              TextButton(
+                onPressed: () => change((_) => const ShotLayout()),
+                child: const Text('Reset layout'),
+              ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -417,12 +640,12 @@ class _ScreenshotsPageState extends State<ScreenshotsPage> {
   Future<void> _remove(Screenshot shot, int at) async {
     final browser = context.read<Browser>();
     final sure =
-        (shot.caption.isEmpty && shot.captures.isEmpty) ||
+        shot.isEmpty ||
         await confirm(
           context,
           title: 'Remove screenshot ${at + 1}?',
           message:
-              'This deletes its caption and its captures for every size. '
+              'This deletes its texts and its captures for every size. '
               'You cannot undo it.',
           keep: 'Keep screenshot',
           goAhead: 'Remove screenshot',
@@ -469,7 +692,8 @@ class _ScreenshotsPageState extends State<ScreenshotsPage> {
         '${width}x$height.zip',
         zip,
       );
-      if (cubit.state case final now?) {
+      // Another project may be open by now.
+      if (cubit.byId(project.id) case final now?) {
         await saveOrTell(
           cubit,
           messenger,
@@ -500,25 +724,29 @@ class _ScreenshotsPageState extends State<ScreenshotsPage> {
   }
 }
 
-/// Counts the characters and saves the caption while the user types.
-class _CaptionField extends StatefulWidget {
-  const _CaptionField({
+/// Counts the characters and saves the text while the user types.
+class _TextField extends StatefulWidget {
+  const _TextField({
     super.key,
-    required this.number,
-    required this.caption,
+    required this.label,
+    this.help,
+    required this.text,
+    required this.most,
     required this.onChanged,
   });
 
-  final int number;
-  final String caption;
+  final String label;
+  final String? help;
+  final String text;
+  final int most;
   final ValueChanged<String> onChanged;
 
   @override
-  State<_CaptionField> createState() => _CaptionFieldState();
+  State<_TextField> createState() => _TextFieldState();
 }
 
-class _CaptionFieldState extends State<_CaptionField> {
-  late final _text = TextEditingController(text: widget.caption);
+class _TextFieldState extends State<_TextField> {
+  late final _text = TextEditingController(text: widget.text);
 
   @override
   void dispose() {
@@ -528,9 +756,9 @@ class _CaptionFieldState extends State<_CaptionField> {
 
   @override
   Widget build(BuildContext context) {
-    final label = 'Caption for screenshot ${widget.number}';
+    final label = widget.label;
     final style = context.text.titleMedium!;
-    final count = '${characterCount(_text.text)} of $maxCaption';
+    final count = '${characterCount(_text.text)} of ${widget.most}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -564,11 +792,12 @@ class _CaptionFieldState extends State<_CaptionField> {
             maxLines: null,
             inputFormatters: [
               FilteringTextInputFormatter.singleLineFormatter,
-              LengthLimitingTextInputFormatter(maxCaption),
+              LengthLimitingTextInputFormatter(widget.most),
             ],
             style: context.text.bodyLarge!.copyWith(fontSize: 18),
-            decoration: const InputDecoration(
-              contentPadding: EdgeInsets.symmetric(
+            decoration: InputDecoration(
+              helperText: widget.help,
+              contentPadding: const EdgeInsets.symmetric(
                 vertical: 14,
                 horizontal: 18,
               ),

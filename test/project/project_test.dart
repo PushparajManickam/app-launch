@@ -44,7 +44,7 @@ void main() {
 
     final second = await ProjectCubit.restore(store);
     expect(second.state!.toJson(), sample.toJson());
-    await second.delete();
+    await second.delete(sample.id);
     expect((await ProjectCubit.restore(store)).state, isNull);
   });
 

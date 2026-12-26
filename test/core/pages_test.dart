@@ -20,6 +20,7 @@ void main() {
       for (final route in [
         Routes.landing,
         Routes.setup,
+        Routes.projects,
         ...appRoutes,
         '/no-such-page',
       ]) {
@@ -34,7 +35,12 @@ void main() {
     tester,
   ) async {
     for (final width in [390.0, 1440.0]) {
-      for (final route in [Routes.landing, Routes.setup, ...appRoutes]) {
+      for (final route in [
+        Routes.landing,
+        Routes.setup,
+        Routes.projects,
+        ...appRoutes,
+      ]) {
         await openApp(tester, route, saved: sample, width: width);
         // Tall enough to show, and so check, the whole page.
         tester.view.physicalSize = Size(width, 5000);

@@ -13,7 +13,7 @@ You answer three questions about your app. AppLaunch then counts what is still m
 | Logo studio | Screenshot studio |
 | --- | --- |
 | ![The logo studio with a flower symbol, the safe zone drawn over it and buttons for the launcher crops](docs/logo-studio.png) | ![The screenshot studio with three captioned screenshots and buttons for the store sizes](docs/screenshot-studio.png) |
-| Shows your icon under each launcher's crop. Exports the five icon files that the stores and Android need. | Puts a caption and a background around your captures. Exports PNG files at exactly 1080 × 1920, 1320 × 2868 or 2064 × 2752 pixels. |
+| Shows your icon under each launcher's crop. Suggests background colors that make your logo stand out, and takes any other color. Exports the five icon files that the stores and Android need. | Puts a title, a caption and colors around your captures. Suggests colors from your logo, shows their contrast, and lets you move the texts and the device. Exports PNG files at exactly 1080 × 1920, 1320 × 2868 or 2064 × 2752 pixels. |
 
 | Validator | Release guide |
 | --- | --- |
@@ -25,11 +25,11 @@ You answer three questions about your app. AppLaunch then counts what is still m
 | ![The publishing checklist with fields for the listing texts and boxes to tick](docs/checklist.png) | ![The landing page, the overview and the screenshot studio on a phone](docs/phone.png) |
 | Lists the texts and forms that each store asks for, and counts the characters as you type. | Every page fits screens from 360 to 1440 pixels wide. |
 
-One project at a time. AppLaunch does not upload to the stores or build your app.
+Keep as many projects as you like. **All projects** in the menu opens, adds and deletes them. AppLaunch does not upload to the stores or build your app.
 
 ## Your data stays in your browser
 
-The project is in local storage and its pictures are in IndexedDB, so a refresh loses nothing. **Delete project** on the overview removes both. There is no backend, login or analytics.
+Your projects are in local storage and their pictures are in IndexedDB, so a refresh loses nothing. **Delete project** on the overview removes both for that project. There is no backend, login or analytics.
 
 The page loads nothing from other servers, with one exception. For text that the bundled fonts cannot show, such as Tamil or emoji, Flutter fetches a Noto font from Google Fonts.
 
@@ -62,7 +62,7 @@ To upgrade Flutter, change the version in both `pubspec.yaml` and `.fvmrc`.
 
 ## Where things are
 
-- `lib/core/`: theme, router, browser storage and shared widgets. Every colour and radius is in `lib/core/theme/app_theme.dart`. Every store limit is in `lib/core/store_limits.dart`, with a link to its official source.
+- `lib/core/`: theme, router, browser storage and shared widgets. Every colour and radius of the app itself is in `lib/core/theme/app_theme.dart`. `lib/core/colours.dart` finds the colours of a logo and suggests others with enough contrast. Every store limit is in `lib/core/store_limits.dart`, with a link to its official source.
 - `lib/core/images/`: draws and writes the exported PNG files. Flutter always adds an alpha channel, which the App Store rejects, so this writes its own.
 - `lib/features/<feature>/`: one folder per feature.
 - `web/flutter_bootstrap.js`: starts the app with the CanvasKit copy from the build instead of the one on Google's server.

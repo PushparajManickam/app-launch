@@ -4,20 +4,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/browser/browser.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/store_limits.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/confirm.dart';
 import '../../../core/widgets/heading.dart';
 import '../../../core/widgets/progress_cell.dart';
 import '../../../core/widgets/section.dart';
 import '../../../core/widgets/selectable.dart';
 import '../../checklist/domain/listing_items.dart';
 import '../../logo/presentation/app_icon.dart';
-import '../../logo/presentation/symbol_cubit.dart';
 import '../../project/domain/project.dart';
 import '../../project/domain/screenshots.dart';
+import '../../project/presentation/delete_project.dart';
 import '../../project/presentation/project_cubit.dart';
 import '../../project/presentation/workspace_page.dart';
 import '../../screenshots/domain/screenshot_rules.dart';
@@ -67,6 +65,10 @@ class DashboardPage extends StatelessWidget {
                 onPressed: () => unawaited(_delete(context, project)),
                 child: const Text('Delete project'),
               ),
+              TextButton(
+                onPressed: () => context.go(Routes.newProject),
+                child: const Text('New project'),
+              ),
             ],
           ),
         ],
@@ -75,34 +77,12 @@ class DashboardPage extends StatelessWidget {
   );
 
   Future<void> _delete(BuildContext context, Project project) async {
-    final sure = await confirm(
-      context,
-      title: 'Delete ${project.name}?',
-      message:
-          'This removes the project and its pictures from this browser. '
-          'You cannot undo it.',
-      keep: 'Keep project',
-      goAhead: 'Delete project',
+    if (!await deleteProject(context, project) || !context.mounted) return;
+    context.go(
+      context.read<ProjectCubit>().state == null
+          ? Routes.landing
+          : Routes.projects,
     );
-    if (!sure || !context.mounted) return;
-    final saved = context.read<ProjectCubit>();
-    final symbol = context.read<SymbolCubit>();
-    try {
-      await context.read<Browser>().deleteImages().catchError((Object error) {
-        // A browser that never stored a picture has none to leave behind.
-        if (project.hasPictures) throw error;
-      });
-      symbol.forget();
-      await saved.delete();
-      if (context.mounted) context.go(Routes.landing);
-    } on Object {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('The project could not be deleted. Try again.'),
-        ),
-      );
-    }
   }
 }
 
