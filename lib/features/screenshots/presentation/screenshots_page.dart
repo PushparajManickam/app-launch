@@ -106,20 +106,57 @@ class _ScreenshotsPageState extends State<ScreenshotsPage> {
     },
     content: (project, store) {
       final size = _size(project, store);
-      final set = project.screenshots;
-      final at = math.min(_selected, set.shots.length - 1);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 28,
         children: [
           _sizeControls(project, size),
-          _strip(set, size, at),
-          _shotControls(project, size, at),
-          _layoutControls(set, at),
+          _strip(project.screenshots, size, _at(project)),
+        ],
+      );
+    },
+    reminder: (project, store) => _smallPreview(
+      project.screenshots.shots[_at(project)],
+      _size(project, store),
+    ),
+    below: (project, store) {
+      final at = _at(project);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 28,
+        children: [
+          _shotControls(project, _size(project, store), at),
+          _layoutControls(project.screenshots, at),
         ],
       );
     },
   );
+
+  /// The screenshot that the controls change.
+  int _at(Project project) =>
+      math.min(_selected, project.screenshots.shots.length - 1);
+
+  /// Screen readers skip it, because it repeats one of the strip.
+  Widget _smallPreview(Screenshot shot, ScreenshotSize size) {
+    final window = MediaQuery.sizeOf(context).height;
+    // Less while the keyboard of a phone is open.
+    final free = window - MediaQuery.viewInsetsOf(context).bottom;
+    return ExcludeSemantics(
+      child: Container(
+        color: context.tokens.lavender,
+        padding: const EdgeInsets.all(12),
+        alignment: Alignment.center,
+        height: (free * 0.32).clamp(96, 320),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: size.aspectRatio,
+            child: ScreenshotPreview(size: size, shot: shot),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _sizeControls(Project project, ScreenshotSize size) {
     final set = project.screenshots;

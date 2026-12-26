@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'sliver_reminder.dart';
 
 /// A part of the page that the Tab key and screen readers finish before they
 /// go on to the next one. Screen readers also say its [label], and can jump to
@@ -22,6 +23,25 @@ class Section extends StatelessWidget {
       role: role,
       label: label,
       child: child,
+    ),
+  );
+}
+
+/// A [Section] around slivers.
+class SliverSection extends StatelessWidget {
+  const SliverSection({super.key, this.role, required this.slivers});
+
+  final SemanticsRole? role;
+  final List<Widget> slivers;
+
+  @override
+  Widget build(BuildContext context) => FocusTraversalGroup(
+    policy: FocusTraversalGroup.maybeOf(context),
+    child: SliverSemantics(
+      container: true,
+      explicitChildNodes: true,
+      role: role,
+      sliver: SliverReminderGroup(slivers: slivers),
     ),
   );
 }

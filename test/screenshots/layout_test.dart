@@ -7,6 +7,7 @@ import 'package:app_launch/features/project/domain/backdrop.dart';
 import 'package:app_launch/features/project/domain/screenshots.dart';
 import 'package:app_launch/features/project/domain/shot_layout.dart';
 import 'package:app_launch/features/screenshots/presentation/screenshot_art.dart';
+import 'package:app_launch/features/screenshots/presentation/screenshot_preview.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
@@ -149,6 +150,58 @@ void main() {
   });
 
   for (final width in [390.0, 1440.0]) {
+    testWidgets('the edited screenshot stays in view at $width px', (
+      tester,
+    ) async {
+      final project = await openApp(
+        tester,
+        Routes.screenshots,
+        saved: sample,
+        width: width,
+      );
+      await tapText(tester, 'Below');
+      final preview = find.byType(ScreenshotPreview).hitTestable();
+      for (final slider in find.byType(Slider).evaluate().toList()) {
+        await scrollTo(tester, find.byWidget(slider.widget));
+        expect(preview, findsOneWidget);
+        final shown = tester.getRect(preview);
+        expect(shown.top, greaterThanOrEqualTo(0));
+        expect(
+          tester.getRect(find.byWidget(slider.widget)).top,
+          greaterThanOrEqualTo(shown.bottom),
+        );
+      }
+      expect(
+        tester.widget<ScreenshotPreview>(preview).shot,
+        project.state!.screenshots.shots.first,
+      );
+
+      // Going back up with the keyboard, the focus never hides behind it.
+      final last = find.text('Use these colors and layout for all');
+      Focus.of(tester.element(last)).requestFocus();
+      await tester.pumpAndSettle();
+      var checked = 0;
+      while (preview.evaluate().length == 1) {
+        final focus = FocusManager.instance.primaryFocus!;
+        expect(
+          focus.rect.top,
+          greaterThanOrEqualTo(tester.getRect(preview).bottom),
+          reason: '$focus',
+        );
+        checked++;
+        FocusManager.instance.primaryFocus!.previousFocus();
+        await tester.pumpAndSettle();
+      }
+      expect(checked, greaterThan(10));
+
+      // Next to the full row, a second preview would only be in the way.
+      await scrollTo(
+        tester,
+        find.text('Google Play phone', skipOffstage: false),
+      );
+      expect(preview, findsNWidgets(3));
+    });
+
     testWidgets('the layout controls work at $width px', (tester) async {
       final project = await openApp(
         tester,
@@ -157,16 +210,17 @@ void main() {
         width: width,
       );
       Screenshot shot(int i) => project.state!.screenshots.shots[i];
-      expect(find.text('Title, up or down'), findsNothing);
-      await tester.enterText(find.byType(TextField).first, 'Hello');
+      expect(find.text('Title, up or down', skipOffstage: false), findsNothing);
+      final title = find.byType(TextField, skipOffstage: false).first;
+      await scrollTo(tester, title);
+      await tester.enterText(title, 'Hello');
       await tester.pumpAndSettle();
       expect(shot(0).title, 'Hello');
 
       await tapText(tester, 'Below');
       await tapText(tester, 'Center');
       for (final slider in find.byType(Slider).evaluate().toList()) {
-        await tester.ensureVisible(find.byWidget(slider.widget));
-        await tester.pumpAndSettle();
+        await scrollTo(tester, find.byWidget(slider.widget));
         await tester.tapAt(
           tester.getCenter(find.byWidget(slider.widget)) + const Offset(40, 0),
         );

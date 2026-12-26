@@ -132,8 +132,11 @@ void main() {
       browser: browser,
     );
     expect(find.text('Suggested from your logo'), findsOneWidget);
-    final red = find.bySemanticsLabel('Background #C81E1E, suggested');
-    await tester.ensureVisible(red);
+    final red = find.bySemanticsLabel(
+      'Background #C81E1E, suggested',
+      skipOffstage: false,
+    );
+    await scrollTo(tester, red);
     await tester.tap(red);
     await tester.pumpAndSettle();
     expect(
