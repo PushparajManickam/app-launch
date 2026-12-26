@@ -115,6 +115,7 @@ Future<ProjectCubit> openApp(
   WidgetTester tester,
   String route, {
   Project? saved,
+  List<Project> others = const [],
   double width = 1440,
   FakeBrowser? browser,
 }) async {
@@ -125,12 +126,14 @@ Future<ProjectCubit> openApp(
   final page = browser ?? FakeBrowser();
   SharedPreferences.setMockInitialValues({});
   final store = _FakeStore(await SharedPreferences.getInstance(), page);
-  if (saved != null) await store.save(saved);
+  for (final project in [?saved, ...others]) {
+    await store.save(project);
+  }
   final project = await ProjectCubit.restore(store);
   addTearDown(project.close);
   final symbol = SymbolCubit(page);
   addTearDown(symbol.close);
-  await tester.runAsync(symbol.restore);
+  await tester.runAsync(() => symbol.restore(project.projects));
   await tester.pumpWidget(
     AppLaunch(
       project: project,

@@ -31,13 +31,10 @@ Future<void> main() async {
   final store = ProjectStore(await SharedPreferences.getInstance());
   final browser = WebBrowser();
   final symbol = SymbolCubit(browser);
-  // The picture is optional, so waiting for it must not block the app.
-  await symbol.restore().timeout(const Duration(seconds: 2), onTimeout: () {});
-  runApp(
-    AppLaunch(
-      project: await ProjectCubit.restore(store),
-      symbol: symbol,
-      browser: browser,
-    ),
-  );
+  final project = await ProjectCubit.restore(store);
+  // The pictures are optional, so waiting for them must not block the app.
+  await symbol
+      .restore(project.projects)
+      .timeout(const Duration(seconds: 2), onTimeout: () {});
+  runApp(AppLaunch(project: project, symbol: symbol, browser: browser));
 }

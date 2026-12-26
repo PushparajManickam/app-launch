@@ -45,6 +45,7 @@ void main() {
       for (final route in [
         Routes.landing,
         Routes.setup,
+        Routes.projects,
         Routes.overview,
         Routes.logo,
         Routes.screenshots,

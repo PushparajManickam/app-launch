@@ -1,5 +1,6 @@
 import 'package:characters/characters.dart';
 
+import '../../../core/colours.dart';
 import 'image_facts.dart';
 import 'logo.dart';
 import 'screenshots.dart';
@@ -29,6 +30,7 @@ enum Ready {
 
 class Project {
   const Project({
+    this.id = '',
     required this.name,
     required this.packageId,
     required this.stores,
@@ -43,7 +45,11 @@ class Project {
   });
 
   /// Throws if [json] is not a saved project.
-  factory Project.fromJson(Map<String, dynamic> json) => Project(
+  factory Project.fromJson(
+    Map<String, dynamic> json, {
+    String id = '',
+  }) => Project(
+    id: id,
     name: json['name'] as String,
     packageId: json['packageId'] as String,
     stores: {
@@ -76,6 +82,10 @@ class Project {
         : ScreenshotSet.fromJson(json['screenshots'] as Map<String, dynamic>),
   );
 
+  /// Where the browser keeps the project, so it is not in the saved data.
+  /// Empty for the project of a version that had only one.
+  final String id;
+
   final String name;
   final String packageId;
   final Set<Store> stores;
@@ -98,15 +108,25 @@ class Project {
 
   final ScreenshotSet screenshots;
 
-  /// Whether the browser stores pictures for this project.
-  bool get hasPictures =>
-      logo.hasSymbol ||
-      screenshots.shots.any((shot) => shot.captures.isNotEmpty);
+  /// The key of the uploaded logo.
+  String get symbolKey => id.isEmpty ? 'symbol' : 'symbol-$id';
+
+  /// The keys of all pictures that the browser stores for this project.
+  Set<String> get pictureKeys => {
+    if (logo.hasSymbol) symbolKey,
+    for (final shot in screenshots.shots) ...shot.captures.values,
+  };
 
   /// Everything that changes how the exported icons look.
-  String get iconDesign =>
-      '${logo.background.name} ${logo.size} '
-      '${logo.hasSymbol ? 'symbol' : initialsOf(name)}';
+  String get iconDesign => [
+    logo.background.name,
+    logo.size,
+    logo.hasSymbol ? 'symbol' : initialsOf(name),
+    // Only if chosen, so that exports of an earlier version still count.
+    if (logo.ownBackground case final colour?) 'on ${hexOf(colour)}',
+    if (logo.ownInitials case final colour? when !logo.hasSymbol)
+      'in ${hexOf(colour)}',
+  ].join(' ');
 
   /// False again as soon as the design changes.
   bool get iconsExported => logo.exportedAs == iconDesign;
@@ -124,6 +144,7 @@ class Project {
     Map<ImageKind, ImageFacts>? images,
     ScreenshotSet? screenshots,
   }) => Project(
+    id: id,
     name: name ?? this.name,
     packageId: packageId ?? this.packageId,
     stores: stores ?? this.stores,
