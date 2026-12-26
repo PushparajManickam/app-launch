@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/browser/browser.dart';
+import '../../../core/colours.dart';
 import '../../../core/images/images.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/store_limits.dart';
@@ -13,12 +14,15 @@ import '../../../core/widgets/check_tile.dart';
 import '../../../core/widgets/four_cells.dart';
 import '../../../core/widgets/heading.dart';
 import '../../../core/widgets/kolam.dart';
+import '../../../core/widgets/labelled_slider.dart';
 import '../../../core/widgets/section.dart';
 import '../../../core/widgets/selectable.dart';
+import '../../project/domain/backdrop.dart';
 import '../../project/domain/image_facts.dart';
 import '../../project/domain/logo.dart';
 import '../../project/domain/project.dart';
-import '../../project/presentation/background_picker.dart';
+import '../../project/presentation/colour_picker.dart';
+import '../../project/presentation/project_cubit.dart';
 import '../../project/presentation/save_project.dart';
 import '../../project/presentation/workspace_page.dart';
 import '../../validator/data/image_inspector.dart';
@@ -63,7 +67,9 @@ class _LogoPageState extends State<LogoPage> {
 
   @override
   Widget build(BuildContext context) {
-    final symbol = context.watch<SymbolCubit>().state;
+    final id = context.select((ProjectCubit c) => c.state?.id);
+    final picture = context.watch<SymbolCubit>().state[id];
+    final symbol = picture?.image;
     return WorkspacePage(
       route: Routes.logo,
       title: (_, _) => 'Logo studio',
@@ -86,7 +92,7 @@ class _LogoPageState extends State<LogoPage> {
           gap: 40,
           stackedGap: 32,
           first: _preview(art),
-          second: _controls(project, art),
+          second: _controls(project, art, picture),
         );
       },
     );
@@ -160,7 +166,7 @@ class _LogoPageState extends State<LogoPage> {
     );
   }
 
-  Widget _controls(Project project, LogoArt art) {
+  Widget _controls(Project project, LogoArt art, LogoPicture? picture) {
     final t = context.tokens;
     final logo = project.logo;
     final label = context.text.titleMedium;
@@ -215,47 +221,14 @@ class _LogoPageState extends State<LogoPage> {
             ),
           ],
         ),
-        BackgroundPicker(
-          selected: logo.background,
-          colourOf: (backdrop) => logoColours(t, backdrop).$1,
-          onPicked: (backdrop) => save(logo.copyWith(background: backdrop)),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ExcludeSemantics(
-              child: Row(
-                children: [
-                  Expanded(child: Text('Symbol size', style: label)),
-                  Text(
-                    '${logo.size}%',
-                    style: label!.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: t.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            MergeSemantics(
-              child: Semantics(
-                label: 'Symbol size',
-                child: Slider(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 12,
-                    horizontal: 10,
-                  ),
-                  min: minSymbolSize.toDouble(),
-                  max: maxSymbolSize.toDouble(),
-                  divisions: (maxSymbolSize - minSymbolSize) ~/ symbolSizeStep,
-                  value: logo.size.toDouble(),
-                  semanticFormatterCallback: (value) => '${value.round()}%',
-                  onChanged: (value) =>
-                      save(logo.copyWith(size: value.round())),
-                ),
-              ),
-            ),
-          ],
+        ..._colours(project, picture, save),
+        LabelledSlider(
+          label: 'Symbol size',
+          value: logo.size,
+          min: minSymbolSize,
+          max: maxSymbolSize,
+          step: symbolSizeStep,
+          onChanged: (size) => save(logo.copyWith(size: size)),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,6 +281,71 @@ class _LogoPageState extends State<LogoPage> {
         ),
       ],
     );
+  }
+
+  List<Widget> _colours(
+    Project project,
+    LogoPicture? picture,
+    ValueChanged<Logo> save,
+  ) {
+    final t = context.tokens;
+    final logo = project.logo;
+    final brand = brandColours(t, project, picture);
+    final (background, initials) = coloursOfLogo(t, logo);
+    final hasPicture = logo.hasSymbol && picture != null;
+    return [
+      ColourPicker(
+        label: 'Background',
+        presets: {
+          for (final backdrop in Backdrop.values)
+            backdrop: (backdrop.label, logoColours(t, backdrop).$1),
+        },
+        preset: logo.ownBackground == null ? logo.background : null,
+        colour: background,
+        suggestions: iconBackgrounds(brand),
+        suggestionsLabel: hasPicture
+            ? 'Suggested, to make your logo stand out'
+            : 'Suggested, to go with your icon',
+        contrastWith: hasPicture ? 'your logo' : 'the initials',
+        contrast: (colour) => contrastOf(
+          colour,
+          hasPicture
+              ? brand.first
+              : colour == background
+              ? initials
+              : coloursOfLogo(
+                  t,
+                  logo.withBackground(
+                    logo.background,
+                    own: colour,
+                    shade: colour,
+                  ),
+                ).$2,
+        ),
+        goal: visibleContrast,
+        onPreset: (backdrop) => save(
+          logo.withBackground(backdrop, shade: logoColours(t, backdrop).$1),
+        ),
+        onPicked: (colour) => save(
+          logo.withBackground(logo.background, own: colour, shade: colour),
+        ),
+      ),
+      // A picture has its own colours.
+      if (!logo.hasSymbol)
+        ColourPicker(
+          label: 'Initials color',
+          colour: initials,
+          suggestions: textColours(background, brand),
+          suggestionsLabel: 'Suggested, with a strong contrast',
+          contrastWith: 'the background',
+          contrast: (colour) => contrastOf(colour, background),
+          goal: visibleContrast,
+          onPicked: (colour) => save(logo.withInitials(colour)),
+          onReset: logo.ownInitials == null
+              ? null
+              : () => save(logo.withInitials(null)),
+        ),
+    ];
   }
 
   Widget _cropButton(Project project, int i, String name, double corner) {
@@ -372,7 +410,7 @@ class _LogoPageState extends State<LogoPage> {
       return _report('${file.name} is completely transparent. Choose another.');
     }
     try {
-      await symbol.replace(file.bytes, image);
+      await symbol.replace(project, file.bytes, image);
     } on Object {
       return _report(
         'The picture could not be saved. Allow this site to store data in '
@@ -409,7 +447,7 @@ class _LogoPageState extends State<LogoPage> {
     if (!saved) return;
     _report(null);
     // The initials already show, and the next upload replaces a leftover.
-    await symbol.clear().catchError((Object _) {});
+    await symbol.clear(project).catchError((Object _) {});
   }
 
   Future<void> _export(Project project, LogoArt art) async {

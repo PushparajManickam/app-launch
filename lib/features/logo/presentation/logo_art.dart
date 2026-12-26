@@ -2,10 +2,13 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/colours.dart';
 import '../../../core/images/images.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../project/domain/backdrop.dart';
+import '../../project/domain/logo.dart';
 import '../../project/domain/project.dart';
+import 'symbol_cubit.dart';
 
 (Color background, Color symbol) logoColours(
   AppTokens t,
@@ -18,14 +21,32 @@ import '../../project/domain/project.dart';
   Backdrop.lilac => (t.lilac, t.surface),
 };
 
+/// The same with the colours that the user chose freely.
+(Color background, Color symbol) coloursOfLogo(AppTokens t, Logo logo) {
+  final (background, symbol) = switch (logo.ownBackground) {
+    null => logoColours(t, logo.background),
+    final own => (own, readableOn(own)),
+  };
+  return (background, logo.ownInitials ?? symbol);
+}
+
+/// The main colours of the uploaded logo. An app with initials has the colours
+/// of its icon instead.
+List<Color> brandColours(AppTokens t, Project project, LogoPicture? picture) {
+  final (background, symbol) = coloursOfLogo(t, project.logo);
+  return project.logo.hasSymbol && (picture?.colours.isNotEmpty ?? false)
+      ? picture!.colours
+      : [background, symbol];
+}
+
 /// Draws the app's logo, on screen and in the exported files.
 class LogoArt {
   LogoArt(this.tokens, Project project, ui.Image? symbol)
     : size = project.logo.size,
       initials = initialsOf(project.name),
       image = project.logo.hasSymbol ? symbol : null,
-      background = logoColours(tokens, project.logo.background).$1,
-      colour = logoColours(tokens, project.logo.background).$2;
+      background = coloursOfLogo(tokens, project.logo).$1,
+      colour = coloursOfLogo(tokens, project.logo).$2;
 
   final AppTokens tokens;
   final int size;

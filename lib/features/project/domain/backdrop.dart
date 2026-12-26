@@ -1,4 +1,4 @@
-/// The background colours of both studios. Saved by name, so never rename one.
+/// The named background colours of both studios. Saved by name, so never rename one.
 enum Backdrop {
   violet('Violet'),
   lavender('Lavender'),

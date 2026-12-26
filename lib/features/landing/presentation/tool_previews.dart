@@ -33,7 +33,8 @@ class ToolPreviews extends StatelessWidget {
       const _Tool(
         name: 'Screenshot studio',
         text:
-            'Drop in raw captures, add a caption and a background, and export '
+            'Drop in raw captures, add a title, a caption and colors that fit '
+            'your logo, place them where you like, and export '
             'the set at the pixel sizes each store accepts.',
         action: 'Open screenshot studio',
         route: Routes.screenshots,

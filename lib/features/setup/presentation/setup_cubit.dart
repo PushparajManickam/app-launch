@@ -48,6 +48,12 @@ class SetupCubit extends Cubit<SetupState> {
 
   final Project? _saved;
 
+  /// Only a new project needs an id. It is the time, so it is never used twice
+  /// and the projects sort by age.
+  late final _newId = '${DateTime.now().microsecondsSinceEpoch}';
+
+  bool get isNew => _saved == null;
+
   static SetupState _initial(Project? saved) => saved == null
       ? const SetupState()
       : SetupState(
@@ -81,6 +87,7 @@ class SetupCubit extends Cubit<SetupState> {
   Project get project =>
       (_saved ??
               Project(
+                id: _newId,
                 name: state.name,
                 packageId: state.packageId,
                 stores: state.stores,

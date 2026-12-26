@@ -9,6 +9,7 @@ import '../../features/landing/presentation/landing_page.dart';
 import '../../features/logo/presentation/logo_page.dart';
 import '../../features/project/domain/project.dart';
 import '../../features/project/presentation/project_cubit.dart';
+import '../../features/project/presentation/projects_page.dart';
 import '../../features/project/presentation/store_cubit.dart';
 import '../../features/release/presentation/release_page.dart';
 import '../../features/screenshots/presentation/screenshots_page.dart';
@@ -21,6 +22,8 @@ import '../widgets/section.dart';
 abstract final class Routes {
   static const landing = '/';
   static const setup = '/setup';
+  static const newProject = '/setup?new=yes';
+  static const projects = '/projects';
   static const overview = '/app/overview';
   static const logo = '/app/logo';
   static const screenshots = '/app/screenshots';
@@ -32,7 +35,9 @@ abstract final class Routes {
 GoRouter createRouter(String initialLocation, ProjectCubit project) => GoRouter(
   initialLocation: initialLocation,
   redirect: (_, state) =>
-      state.uri.path.startsWith('/app/') && project.state == null
+      (state.uri.path.startsWith('/app/') ||
+              state.uri.path == Routes.projects) &&
+          project.state == null
       ? Routes.setup
       : null,
   routes: [
@@ -45,9 +50,23 @@ GoRouter createRouter(String initialLocation, ProjectCubit project) => GoRouter(
     ),
     GoRoute(
       path: Routes.setup,
+      pageBuilder: (_, state) {
+        final isNew = state.uri.queryParameters.containsKey('new');
+        return _page(
+          'Set up your app',
+          Section(
+            role: SemanticsRole.main,
+            // The key starts the form again when only the address changes.
+            child: SetupPage(key: ValueKey(isNew), isNew: isNew),
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: Routes.projects,
       pageBuilder: (_, _) => _page(
-        'Set up your app',
-        const Section(role: SemanticsRole.main, child: SetupPage()),
+        'Your projects',
+        const Section(role: SemanticsRole.main, child: ProjectsPage()),
       ),
     ),
     ShellRoute(

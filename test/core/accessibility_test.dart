@@ -19,12 +19,14 @@ const _menu = [
   'Validator',
   'Release',
   'Checklist',
+  'All projects',
 ];
 
 /// Every page, with its name in the browser tab.
 const _pages = {
   Routes.landing: 'AppLaunch',
   Routes.setup: 'Set up your app | AppLaunch',
+  Routes.projects: 'Your projects | AppLaunch',
   Routes.overview: 'Overview | AppLaunch',
   Routes.logo: 'Logo studio | AppLaunch',
   Routes.screenshots: 'Screenshot studio | AppLaunch',
@@ -99,7 +101,10 @@ void main() {
       ('/no-such-page', <String>[]),
       (Routes.overview, ['Project', 'Store', 'Checks by stage']),
       (Routes.logo, ['Project', 'Background', 'Launcher crop']),
-      (Routes.screenshots, ['Project', 'Screenshot size', 'Background']),
+      (
+        Routes.screenshots,
+        ['Project', 'Screenshot size', 'Background', 'Text color'],
+      ),
       (Routes.validator, ['Project', 'Check an image', 'Filter results']),
       (Routes.release, ['Project', 'Platform']),
       (Routes.checklist, ['Project', 'Store']),
@@ -158,9 +163,13 @@ void main() {
           'Upload captures',
           'Add screenshot',
           'Remove screenshot',
+          'Title for screenshot 1',
           'Caption for screenshot 1',
           'Violet',
           'Lilac',
+          'Above',
+          'Left',
+          'Device size',
         ],
       ),
       (
@@ -261,7 +270,7 @@ void main() {
         _label,
       );
       final page = labels.toList();
-      final content = page.indexWhere((label) => label == 'Checklist') + 1;
+      final content = page.indexWhere((label) => label == 'All projects') + 1;
       _expectInOrder(page.skip(content), order, route);
       await tester.pumpWidget(const SizedBox());
     }

@@ -24,7 +24,11 @@ class AppIcon extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(size),
     painter: _IconPainter(
-      LogoArt(context.tokens, project, context.watch<SymbolCubit>().state),
+      LogoArt(
+        context.tokens,
+        project,
+        context.select((SymbolCubit c) => c.state[project.id]?.image),
+      ),
       corner,
     ),
   );

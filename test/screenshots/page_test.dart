@@ -66,10 +66,13 @@ void main() {
       );
       expect(browser.images, hasLength(3));
 
-      await tester.enterText(find.byType(TextField), 'Draw a new kolam ' * 4);
+      await tester.enterText(
+        find.byType(TextField).last,
+        'Draw a new kolam ' * 4,
+      );
       await tester.pumpAndSettle();
       expect(find.text('45 of 45'), findsOneWidget);
-      await tester.enterText(find.byType(TextField), 'Draw a new\nkolam');
+      await tester.enterText(find.byType(TextField).last, 'Draw a new\nkolam');
       await tester.pumpAndSettle();
       expect(set(project).shots.first.caption, 'Draw a newkolam');
 
@@ -100,7 +103,7 @@ void main() {
       }
       expect(zip.files, hasLength(3));
 
-      await tester.enterText(find.byType(TextField), 'New');
+      await tester.enterText(find.byType(TextField).last, 'New');
       await tester.pumpAndSettle();
       expect(find.text('Not exported yet'), findsOneWidget);
     });

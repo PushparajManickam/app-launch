@@ -17,11 +17,15 @@ import 'preview_panel.dart';
 import 'setup_cubit.dart';
 
 class SetupPage extends StatelessWidget {
-  const SetupPage({super.key});
+  const SetupPage({super.key, this.isNew = false});
+
+  /// Starts another project instead of editing the open one.
+  final bool isNew;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (context) => SetupCubit(context.read<ProjectCubit>().state),
+    create: (context) =>
+        SetupCubit(isNew ? null : context.read<ProjectCubit>().state),
     child: Scaffold(
       body: LayoutBuilder(
         builder: (context, box) {
@@ -276,7 +280,7 @@ class _Actions extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.watch<SetupCubit>();
     final state = cubit.state;
-    final isNew = context.read<ProjectCubit>().state == null;
+    final isNew = cubit.isNew;
     return Wrap(
       spacing: 24,
       runSpacing: 12,

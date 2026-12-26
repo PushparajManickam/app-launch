@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show Color;
 
 import 'package:app_launch/features/dashboard/domain/readiness.dart';
 import 'package:app_launch/features/project/domain/backdrop.dart';
@@ -48,10 +49,9 @@ void main() {
     final saved = sample.copyWith(
       screenshots: set.withShot(
         1,
-        set.shots[1].copyWith(
-          caption: 'Trace "it"',
-          background: Backdrop.white,
-        ),
+        set.shots[1]
+            .withBackground(Backdrop.white, shade: const Color(0xFFFFFFFF))
+            .copyWith(caption: 'Trace "it"'),
       ),
     );
     final opened = Project.fromJson(

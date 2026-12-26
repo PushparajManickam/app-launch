@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/heading.dart';
 import '../../../core/widgets/section.dart';
+import '../../../core/widgets/segments.dart';
 import '../../../core/widgets/selectable.dart';
 import '../../logo/presentation/app_icon.dart';
 import '../domain/project.dart';
@@ -96,7 +97,11 @@ class _WorkspacePageState extends State<WorkspacePage> {
     final tabs = labels != null && project.stores.length > 1
         ? Section(
             label: widget.switchName,
-            child: _StoreTabs(labels: labels, selected: store),
+            child: Segments(
+              labels: labels,
+              selected: store,
+              onPicked: context.read<StoreCubit>().pick,
+            ),
           )
         : null;
     final main = Padding(
@@ -331,6 +336,10 @@ class _SideNav extends StatelessWidget {
             ],
           ),
         ),
+        SizedBox(
+          width: double.infinity,
+          child: _link(context, 'All projects', Routes.projects),
+        ),
       ],
     ),
   );
@@ -359,52 +368,6 @@ class _SideNav extends StatelessWidget {
               ),
             ),
         child: Text(label),
-      ),
-    );
-  }
-}
-
-class _StoreTabs extends StatelessWidget {
-  const _StoreTabs({required this.labels, required this.selected});
-
-  final Map<Store, String> labels;
-  final Store selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: t.lavenderTint,
-        borderRadius: BorderRadius.circular(t.controlRadius),
-      ),
-      child: Wrap(
-        children: [
-          for (final MapEntry(key: store, value: label) in labels.entries)
-            Selectable(
-              selected: store == selected,
-              child: TextButton(
-                onPressed: () => context.read<StoreCubit>().pick(store),
-                style: t
-                    .plainLink(
-                      context.text.bodyMedium!.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                      t.violetDark,
-                    )
-                    .copyWith(
-                      padding: const WidgetStatePropertyAll(
-                        EdgeInsets.symmetric(horizontal: 20),
-                      ),
-                      backgroundColor: WidgetStatePropertyAll(
-                        store == selected ? t.surface : null,
-                      ),
-                    ),
-                child: Text(label),
-              ),
-            ),
-        ],
       ),
     );
   }
