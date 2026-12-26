@@ -1,0 +1,139 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Reusable CodeRabbit configuration for Flutter/Dart projects. See CODERABBIT_SETUP.md.
+language: en-US
+tone_instructions: >-
+  Be direct. Lead with critical and major issues: crashes, data loss, security,
+  leaks. Give the failure scenario and a concrete Dart fix. Skip praise and
+  anything dart format or flutter analyze already reports.
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    # Limits usage on long PRs. Comment "@coderabbitai resume" to continue, or set 0 to never pause.
+    auto_pause_after_reviewed_commits: 5
+    drafts: false
+    # The default branch is always reviewed; these are additional base branches (regex).
+    base_branches:
+      - "^develop$"
+      - "^release/.*"
+    ignore_title_keywords:
+      - "WIP"
+      - "DO NOT REVIEW"
+
+  # Generated code and build output only. Hand-written code must never be listed here.
+  path_filters:
+    - "!**/*.g.dart"
+    - "!**/*.freezed.dart"
+    - "!**/*.gr.dart"
+    - "!**/*.config.dart"
+    - "!**/*.mocks.dart"
+    - "!**/generated_plugin_registrant.*"
+    - "!**/GeneratedPluginRegistrant.*"
+    - "!**/generated_plugins.cmake"
+    - "!**/build/**"
+    - "!**/.dart_tool/**"
+    - "!**/Pods/**"
+
+  path_instructions:
+    - path: "**/*.dart"
+      instructions: |
+        Rank findings: critical and major first. Follow the architecture and
+        packages the project already uses; do not propose migrating to others.
+
+        Dart:
+        - Null safety: flag `!` and `late` that can fail at runtime, and unsafe `as` casts or `dynamic` on external data.
+        - Async: flag unawaited futures whose errors are lost, async work in constructors, and sequential awaits that are independent and slow.
+        - Streams: every StreamSubscription, StreamController and Timer must be cancelled or closed.
+        - Exceptions: flag empty or overly broad catches, swallowed errors, and lost stack traces (use rethrow or Error.throwWithStackTrace).
+        - Efficiency: flag needless allocations in hot paths, repeated linear lookups where a Set or Map fits, and accidental O(n^2) work.
+        - Readability: Effective Dart naming, precise public types, small functions, immutable models.
+
+        Security:
+        - Flag hardcoded API keys, tokens, passwords and private URLs. Firebase client identifiers in firebase_options.dart are not secrets; missing App Check or security rules may still matter.
+        - Flag tokens or personal data in SharedPreferences, plain files or an unencrypted database; use platform secure storage.
+        - Flag secrets or personal data in print, debugPrint, log, analytics or crash reports.
+        - Flag cleartext HTTP, disabled certificate checks, unvalidated deep links, raw SQL built from input, and WebViews loading untrusted content.
+        - Flag authorization enforced only in the client, missing token expiry handling, and sessions not cleared on logout.
+
+    - path: "**/lib/**/*.dart"
+      instructions: |
+        Flutter:
+        - Composition: flag oversized build methods and helper methods returning large widget trees; prefer small const widget classes.
+        - Lifecycle: controllers, focus nodes, animation controllers, listeners and observers created by a State must be disposed. Flag BuildContext use or setState after an await without a mounted check.
+        - Rebuilds: flag missing const, state held too high, broad BlocBuilder/watch scope, and futures or streams created inside build.
+        - Performance: flag heavy synchronous work in build, non-lazy long lists, oversized images, and avoidable Opacity, clip or saveLayer use.
+        - Responsive UI: flag fixed sizes that overflow on small screens, large text or landscape, and missing safe areas.
+        - Accessibility: flag missing semantics or tooltips on icon-only controls, tap targets under 48dp, colour-only meaning, and clamped text scaling.
+        - Navigation: use the project's existing router; flag unguarded protected routes, unvalidated route parameters and broken back navigation.
+        - Errors: every async screen needs loading, error, empty and success states with a way to retry.
+
+        Architecture:
+        - Where the project has layers, presentation must not call databases or HTTP directly, and domain code must not import Flutter or data-layer types.
+        - SOLID: flag classes with several unrelated responsibilities and concrete dependencies that block testing. Do not ask for abstractions with a single trivial use.
+
+        BLoC/Cubit, only where the project uses it:
+        - States and events are immutable with value equality; never mutate and re-emit the same instance.
+        - No BuildContext, widgets or navigation inside a bloc or cubit.
+        - Check isClosed before emitting after an await in a Cubit; in a Bloc handler, await all work that emits.
+        - Side effects belong in BlocListener, not BlocBuilder.
+        - Blocs created manually must be closed; use BlocProvider.value only for instances owned elsewhere.
+        - Consider event concurrency (droppable, restartable) for search, submit and pagination.
+
+        Tests: name the specific untested branch or edge case when changed logic has no matching test.
+
+    - path: "**/{test,integration_test}/**/*.dart"
+      instructions: |
+        - Unit tests must cover success, failure and edge cases: empty, null, boundary values, timeouts, offline and malformed data.
+        - Widget tests should assert user-visible behaviour, including loading, error and empty states and large text sizes.
+        - Integration tests should cover critical journeys such as login, payment and data persistence.
+        - Bloc tests should assert the full emitted state sequence.
+        - Flag tests without meaningful assertions, real network access, real delays, unseeded randomness, clock dependence and shared mutable state.
+        - Fake credentials in tests are acceptable; real ones are critical.
+
+    - path: "**/pubspec.yaml"
+      instructions: |
+        - Flag known vulnerable, discontinued or unmaintained packages, `any` constraints, and unpinned git dependencies.
+        - Flag dev-only packages under dependencies, leftover dependency_overrides, and secrets or .env files bundled as assets.
+
+    - path: "**/android/**"
+      instructions: |
+        - Flag committed keystores or signing passwords, release builds signed with debug keys, debuggable release builds, cleartext traffic, unnecessary permissions and unintentionally exported components.
+
+    - path: "**/{ios,macos}/**"
+      instructions: |
+        - Flag NSAllowsArbitraryLoads, missing or vague permission usage descriptions, committed signing material and unnecessary entitlements.
+
+    - path: ".github/workflows/**"
+      instructions: |
+        - Flag secrets printed to logs, excessive permissions, untrusted input in run steps, unsafe pull_request_target use and third-party actions not pinned to a commit.
+
+  # Warnings only: these never block a merge.
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: "Concise, imperative, and describes the change. Conventional Commit prefixes such as feat: or fix: are welcome."
+    description:
+      mode: warning
+    custom_checks:
+      - name: "Tests for changed logic"
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Pass if the PR changes no Dart logic under lib/ (only docs, assets,
+          formatting, comments, generated code or pure styling), or if it adds or
+          updates tests under test/ or integration_test/ covering the changed
+          behaviour. Otherwise fail and name the untested behaviour.
+
+# Secret scanning (gitleaks), OSV dependency scanning, Semgrep and GitHub Actions
+# checks are all enabled by CodeRabbit's defaults, so they are not repeated here.
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "**/CODE_REVIEW_GUIDELINES.md"
