@@ -146,9 +146,15 @@ Future<ProjectCubit> openApp(
   return project;
 }
 
-Future<void> tapText(WidgetTester tester, String text) async {
-  await tester.ensureVisible(find.text(text).first);
+/// Scrolls to what [finder] finds. It needs `skipOffstage: false` for a part of
+/// the page that is still outside the window.
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
+}
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  await scrollTo(tester, find.text(text, skipOffstage: false).first);
   await tester.tap(find.text(text).first);
   await tester.pumpAndSettle();
 }
@@ -160,8 +166,7 @@ Future<void> tapAndWait(
   String text,
   bool Function() until,
 ) async {
-  await tester.ensureVisible(find.text(text).first);
-  await tester.pumpAndSettle();
+  await scrollTo(tester, find.text(text, skipOffstage: false).first);
   await tester.runAsync(() async {
     await tester.tap(find.text(text).first);
     for (var i = 0; i < 200 && !until(); i++) {

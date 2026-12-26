@@ -20,11 +20,13 @@ List<PickedFile> captures(int count) => [
   for (var i = 1; i <= count; i++) (name: 'shot$i.png', bytes: png(54, 120)),
 ];
 
-Finder shot(int number) =>
-    find.bySemanticsLabel(RegExp('^Edit screenshot $number:'));
+Finder shot(int number) => find.bySemanticsLabel(
+  RegExp('^Edit screenshot $number:'),
+  skipOffstage: false,
+);
 
 Future<void> tapShot(WidgetTester tester, int number) async {
-  await tester.ensureVisible(shot(number));
+  await scrollTo(tester, shot(number));
   await tester.tap(shot(number));
   await tester.pumpAndSettle();
 }
@@ -79,7 +81,7 @@ void main() {
       await tapShot(tester, 2);
       expect(find.text('Caption for screenshot 2'), findsOneWidget);
       expect(find.text('0 of 45'), findsOneWidget);
-      await tester.ensureVisible(find.bySemanticsLabel('White'));
+      await scrollTo(tester, find.bySemanticsLabel('White'));
       await tester.tap(find.bySemanticsLabel('White'));
       await tester.pumpAndSettle();
       expect(set(project).shots.map((s) => s.background), [
@@ -193,7 +195,7 @@ void main() {
       expect(set(project).shots, hasLength(left));
       expect(browser.images, hasLength(left));
     }
-    expect(find.text('Remove screenshot'), findsNothing);
+    expect(find.text('Remove screenshot', skipOffstage: false), findsNothing);
   });
 
   testWidgets('no more captures than the store takes', (tester) async {
@@ -214,7 +216,7 @@ void main() {
     expect(set(project).shots, hasLength(8));
     expect(browser.images, hasLength(8));
     expect(find.textContaining('so 2 files were left out'), findsOneWidget);
-    expect(find.text('Add screenshot'), findsNothing);
+    expect(find.text('Add screenshot', skipOffstage: false), findsNothing);
   });
 
   testWidgets('a file that is no image is named and left out', (tester) async {
@@ -240,7 +242,10 @@ void main() {
     final (saved, browser) = withCaptures(2);
     browser.images.remove('key1');
     await openApp(tester, Routes.screenshots, saved: saved, browser: browser);
-    expect(find.textContaining('no longer in this browser'), findsNothing);
+    expect(
+      find.textContaining('no longer in this browser', skipOffstage: false),
+      findsNothing,
+    );
     await tapAndWait(
       tester,
       'Export 2 screenshots',

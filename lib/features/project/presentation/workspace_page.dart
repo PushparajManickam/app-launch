@@ -10,6 +10,7 @@ import '../../../core/widgets/heading.dart';
 import '../../../core/widgets/section.dart';
 import '../../../core/widgets/segments.dart';
 import '../../../core/widgets/selectable.dart';
+import '../../../core/widgets/sliver_reminder.dart';
 import '../../logo/presentation/app_icon.dart';
 import '../domain/project.dart';
 import 'project_cubit.dart';
@@ -28,6 +29,8 @@ class WorkspacePage extends StatefulWidget {
     this.switchName = 'Store',
     this.storeLabels,
     this.action,
+    this.reminder,
+    this.below,
   });
 
   final String route;
@@ -48,11 +51,20 @@ class WorkspacePage extends StatefulWidget {
   /// The page's main button, with the summary beside it as its status.
   final Widget Function(Project project, Store store)? action;
 
+  /// Shows at the top while [content] is scrolled away.
+  final Widget Function(Project project, Store store)? reminder;
+
+  /// The part of the page that [reminder] stays above.
+  final Widget Function(Project project, Store store)? below;
+
   @override
   State<WorkspacePage> createState() => _WorkspacePageState();
 }
 
 class _WorkspacePageState extends State<WorkspacePage> {
+  /// Otherwise screen readers would miss what is far outside the window.
+  static const _wholePage = ScrollCacheExtent.pixels(100000);
+
   /// Gets the focus from the skip link.
   final _title = FocusNode();
 
@@ -104,12 +116,15 @@ class _WorkspacePageState extends State<WorkspacePage> {
             ),
           )
         : null;
+    final side = context.fluid(0.03, 20, 44);
+    final reminder = widget.reminder?.call(project, store);
+    final below = widget.below?.call(project, store);
     final main = Padding(
       padding: EdgeInsets.fromLTRB(
-        context.fluid(0.03, 20, 44),
+        side,
         36,
-        context.fluid(0.03, 20, 44),
-        48,
+        side,
+        below == null ? 48 : widget.gap,
       ),
       child: LayoutBuilder(
         builder: (context, box) => Column(
@@ -172,7 +187,20 @@ class _WorkspacePageState extends State<WorkspacePage> {
                   columns: wide || box.maxWidth < context.scaled(240) ? 1 : 2,
                 ),
               );
-              final page = Section(role: SemanticsRole.main, child: main);
+              final page = SliverSection(
+                role: SemanticsRole.main,
+                slivers: [
+                  SliverToBoxAdapter(child: main),
+                  if (reminder != null) SliverReminder(child: reminder),
+                  if (below != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(side, 0, side, 48),
+                        child: below,
+                      ),
+                    ),
+                ],
+              );
               return wide
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -198,25 +226,26 @@ class _WorkspacePageState extends State<WorkspacePage> {
                           ),
                         ),
                         Expanded(
-                          child: SingleChildScrollView(
+                          child: CustomScrollView(
                             primary: true,
-                            child: page,
+                            scrollCacheExtent: _wholePage,
+                            slivers: [page],
                           ),
                         ),
                       ],
                     )
-                  : SingleChildScrollView(
+                  : CustomScrollView(
                       primary: true,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ColoredBox(
+                      scrollCacheExtent: _wholePage,
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: ColoredBox(
                             color: context.tokens.lavenderPale,
                             child: menu,
                           ),
-                          page,
-                        ],
-                      ),
+                        ),
+                        page,
+                      ],
                     );
             },
           ),
