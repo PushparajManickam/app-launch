@@ -119,7 +119,7 @@ void main() {
     await tapText(tester, 'Screenshots');
     await tapText(tester, 'Create project');
 
-    expect(find.text('23 checks left for Google Play'), findsOneWidget);
+    expect(find.text('24 checks left for Google Play'), findsOneWidget);
     expect(project.state!.toJson(), {
       ...emptyListing,
       'name': 'Kolam Daily',

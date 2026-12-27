@@ -191,7 +191,7 @@ void main() {
     await tapText(tester, 'Overview');
     expect(find.text('All 5 files exported'), findsOneWidget);
     // Five files and the store icon check.
-    expect(find.text('17 checks left for Google Play'), findsOneWidget);
+    expect(find.text('18 checks left for Google Play'), findsOneWidget);
 
     await tapText(tester, 'Logo studio');
     await tester.tap(find.bySemanticsLabel('Night'));
