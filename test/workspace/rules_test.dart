@@ -46,14 +46,14 @@ void main() {
         for (final item in listingItems(store, sample)) item.id,
       ],
     ];
-    expect(ids, hasLength(6 + 7 + 7 + 8));
+    expect(ids, hasLength(7 + 7 + 7 + 8));
     expect(ids.toSet(), hasLength(ids.length));
   });
 
   test('readiness counts real progress for each store', () {
     final start = Readiness(sample, Store.googlePlay);
     // Only the app name passes the validator so far.
-    expect((start.done, start.total), (1, 24));
+    expect((start.done, start.total), (1, 25));
     expect(Readiness(sample, Store.appStore).total, 27);
     expect(start.tasks.first.title, 'Export the icon set');
     expect(start.tasks[1].title, 'Set the version');

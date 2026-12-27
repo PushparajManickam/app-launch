@@ -11,7 +11,7 @@ void main() {
     tester,
   ) async {
     final project = await openApp(tester, Routes.overview, saved: sample);
-    expect(find.text('23 checks left for Google Play'), findsOneWidget);
+    expect(find.text('24 checks left for Google Play'), findsOneWidget);
     await tapText(tester, 'App Store');
     expect(find.text('26 checks left for the App Store'), findsOneWidget);
 

@@ -139,6 +139,30 @@ android {
         'Personal accounts created after 13 November 2023 must first run a '
         'closed test with at least 12 testers for 14 days in a row.',
   ),
+  ReleaseStep(
+    id: 'android.fingerprint',
+    title: 'Register the Play signing key',
+    why:
+        'Google signs the app again before phones get it. Google Sign-In, '
+        'Maps and app links can fail until they know that key. If your app '
+        'uses none of these, mark this as done.',
+    // https://support.google.com/googleplay/android-developer/answer/9842756
+    blocks: [
+      (
+        where: 'Play Console, copy each SHA-1 and SHA-256 you see here',
+        code:
+            'Protected with Play > Play Store distribution > '
+            'Go to Play app signing > App signing key',
+      ),
+      (
+        where: 'Firebase, if you use it. Paste each one here',
+        code: 'Project settings > Your apps > Add fingerprint',
+      ),
+    ],
+    warning:
+        'The upload key has its own fingerprints. Copy the ones for the app '
+        'signing key, because that is the key on the app people download.',
+  ),
 ];
 
 /// The commands follow https://docs.flutter.dev/deployment/ios
